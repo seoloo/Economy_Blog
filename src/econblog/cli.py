@@ -9,6 +9,11 @@
     python -m econblog guide --list        # 경제 공부 글 주제 목록과 오늘 차례
     python -m econblog guide --topic yield_curve --dry-run
     python -m econblog guide --scheduled   # 오늘이 자동 실행일이면 차례인 주제로 작성
+
+    # 손으로 글 쓰기 (API 크레딧 없이, write/hand.py)
+    python -m econblog run --prepare                                   # 차트·재료(context.json)까지만
+    python -m econblog hand-prompts --context output/2026-11-24/context.json --answers answers.json
+    HAND_ANSWERS=answers.json python -m econblog run --context output/2026-11-24/context.json
 """
 
 from __future__ import annotations
@@ -40,8 +45,10 @@ def _cmd_run(args: argparse.Namespace) -> int:
         offline=args.dry_run,
         deliver_methods=methods,
         card_methods=card_methods,
+        prepare=args.prepare,
+        context=_load_context(args.context),
     )
-    print(f"완료: {post.output_dir}")
+    print(f"완료: {post.output_dir}" if post else "재료 준비 완료 (context.json)")
     return 0
 
 
@@ -51,6 +58,12 @@ def _cmd_guide(args: argparse.Namespace) -> int:
 
     settings = load_settings()
     run_date = date.fromisoformat(args.date) if args.date else today(settings)
+    methods = args.deliver.split(",") if args.deliver else (["local"] if args.dry_run else None)
+    if args.context:
+        post = run_guide(settings, None, offline=args.dry_run, deliver_methods=methods,
+                         context=_load_context(args.context))
+        print(f"완료: {post.output_dir}")
+        return 0
     if args.list:
         current = pick_topic(settings, run_date)
         for i, t in enumerate(settings.guides):
@@ -67,9 +80,34 @@ def _cmd_guide(args: argparse.Namespace) -> int:
     else:
         print("--topic 아이디, --scheduled, --list 중 하나를 지정하세요")
         return 2
-    methods = args.deliver.split(",") if args.deliver else (["local"] if args.dry_run else None)
-    post = run_guide(settings, topic, run_date=run_date, offline=args.dry_run, deliver_methods=methods)
-    print(f"완료: {post.output_dir}")
+    post = run_guide(settings, topic, run_date=run_date, offline=args.dry_run, deliver_methods=methods,
+                     prepare=args.prepare)
+    print(f"완료: {post.output_dir}" if post else "재료 준비 완료 (context.json)")
+    return 0
+
+
+def _load_context(path):
+    if not path:
+        return None
+    from econblog.write.hand import load_context
+
+    return load_context(path)
+
+
+def _cmd_hand_prompts(args: argparse.Namespace) -> int:
+    """prepare 가 남긴 재료로, 아직 답이 없는 단계의 프롬프트를 파일로 뽑는다 (API 호출 없음)."""
+    import json
+    import os
+    from pathlib import Path
+
+    from econblog.write.hand import export_prompts, load_context, prompt_dir
+
+    settings = load_settings()
+    if args.out:
+        os.environ["HAND_PROMPTS"] = args.out
+    answers = json.loads(Path(args.answers).read_text(encoding="utf-8")) if args.answers else {}
+    saved = export_prompts(settings, load_context(args.context), answers)
+    print(f"답 {sorted(answers)} / 새로 뽑은 프롬프트 {[p.stem for p in saved]} → {prompt_dir(settings)}")
     return 0
 
 
@@ -274,6 +312,8 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--cards-only", action="store_true", help="블로그 초안 메일 없이 인스타 카드만 보낸다")
     p_run.add_argument("--no-publish", action="store_true", help="인스타에 올리지 않고 카드만 만든다")
     p_run.add_argument("--test", action="store_true", help="시험 실행: 인스타 게시와 공개 그림 올리기 없이 메일만 보낸다")
+    p_run.add_argument("--prepare", action="store_true", help="차트·글 재료(context.json)까지만 만들고 멈춘다")
+    p_run.add_argument("--context", help="prepare 가 남긴 context.json 으로 글쓰기부터 이어 간다")
     p_run.set_defaults(func=_cmd_run)
 
     p_gd = sub.add_parser("guide", help="경제 공부 글 초안 생성")
@@ -283,7 +323,15 @@ def main(argv: list[str] | None = None) -> int:
     p_gd.add_argument("--dry-run", action="store_true", help="샘플 데이터 사용, 외부 API 호출 없음")
     p_gd.add_argument("--date", help="기준 날짜 YYYY-MM-DD (기본: 오늘, KST)")
     p_gd.add_argument("--deliver", help="전달 방식 쉼표 구분 (예: local,email)")
+    p_gd.add_argument("--prepare", action="store_true", help="차트·글 재료(context.json)까지만 만들고 멈춘다")
+    p_gd.add_argument("--context", help="prepare 가 남긴 context.json 으로 글쓰기부터 이어 간다")
     p_gd.set_defaults(func=_cmd_guide)
+
+    p_hp = sub.add_parser("hand-prompts", help="손으로 쓸 글의 프롬프트·출력 형식 뽑기 (API 호출 없음)")
+    p_hp.add_argument("--context", required=True, help="prepare 가 남긴 context.json")
+    p_hp.add_argument("--answers", help="지금까지 쓴 답 JSON (있으면 그다음 단계 프롬프트도 뽑는다)")
+    p_hp.add_argument("--out", help="프롬프트를 둘 폴더 (기본: output/prompts)")
+    p_hp.set_defaults(func=_cmd_hand_prompts)
 
     p_cls = sub.add_parser("classify", help="수집·분류만 실행 (글 작성·발송 없음)")
     p_cls.add_argument("--dry-run", action="store_true")

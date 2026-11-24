@@ -21,9 +21,9 @@ on:
         type: boolean
         default: false
       mode:
-        description: "run = 시황 글(+인스타 카드), cards = 인스타 카드만 메일로, guide = 경제 공부 글, classify = 수집·분류만 점검, insta-check = 인스타 토큰 점검, insta-edit = source_run 의 카드 문장을 고쳐 다시 찍기, insta-post = source_run 의 카드를 그대로 인스타에 게시(릴스 포함), insta-reel = source_run 의 카드로 릴스만 만들어 게시, insta-intro = source_run 의 카드를 예시로 계정 소개 게시물 만들기, naver-mail = source_run 초안의 네이버판을 메일로 다시 보내기"
+        description: "run = 시황 글(+인스타 카드), cards = 인스타 카드만 메일로, guide = 경제 공부 글, classify = 수집·분류만 점검, insta-check = 인스타 토큰 점검, insta-edit = source_run 의 카드 문장을 고쳐 다시 찍기, insta-post = source_run 의 카드를 그대로 인스타에 게시(릴스 포함), insta-reel = source_run 의 카드로 릴스만 만들어 게시, insta-intro = source_run 의 카드를 예시로 계정 소개 게시물 만들기, naver-mail = source_run 초안의 네이버판을 메일로 다시 보내기, prepare·guide-prepare = 손으로 쓸 글의 재료(차트·context.json)만 만들기 (메일 없음). run·guide 에 source_run 과 answers 를 주면 그 재료에 손으로 쓴 글을 넣어 끝까지 돌린다"
         type: choice
-        options: [run, cards, guide, classify, insta-check, insta-edit, insta-post, insta-reel, insta-intro, naver-mail]
+        options: [run, prepare, guide, guide-prepare, classify, insta-check, insta-edit, insta-post, insta-reel, insta-intro, naver-mail]
         default: run
       topic:
         description: "guide 일 때 주제 아이디 (config/guides.yaml, 비우면 오늘 차례)"
@@ -37,6 +37,9 @@ on:
         default: kr
       edits:
         description: 'insta-edit 일 때 고칠 문장 JSON: [["찾을 문장", "바꿀 문장"], ...]'
+        required: false
+      answers:
+        description: '손으로 쓴 글 JSON {"post": {...}, "naver": {...}, "cards-kr": {...}} 또는 {"guide": ..., "naver": ...} (write/hand.py)'
         required: false
       publish:
         description: "run·cards 일 때 인스타에 바로 올리기 (끄면 카드만 만들어 메일로 보내고, 확인 후 insta-post 로 올린다)"
@@ -91,8 +94,9 @@ jobs:
 
       # insta-intro 는 예시로 쓸 카드를 examples/ 에 받는다. output/ 에 받으면 소개 게시물과 섞여
       # 나중에 insta-post 가 이미 올린 카드를 다시 올릴 수 있다.
-      - name: 만들어 둔 카드 받기 (insta-edit, insta-post, insta-intro)
-        if: inputs.mode == 'insta-post' || inputs.mode == 'insta-edit' || inputs.mode == 'insta-reel' || inputs.mode == 'insta-intro' || inputs.mode == 'naver-mail'
+      # run·guide 도 source_run 을 주면 prepare 가 남긴 재료(context.json)를 받아 이어 간다
+      - name: 만들어 둔 카드·재료 받기 (insta-*, naver-mail, source_run 을 준 run·guide)
+        if: inputs.source_run != ''
         uses: actions/download-artifact@v4
         with:
           name: draft-${{ inputs.source_run }}
@@ -118,6 +122,7 @@ jobs:
           INSTAGRAM_EN_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_EN_ACCESS_TOKEN }}
           INSTAGRAM_EN_USER_ID: ${{ secrets.INSTAGRAM_EN_USER_ID }}
           CARD_EDITS: ${{ inputs.edits }}
+          HAND_ANSWERS: ${{ inputs.answers }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # 아침 예약은 세 번 걸어 두고, GitHub 가 몇 시간씩 늦게 띄우기도 한다 (11/11 06:13 예약이 10:29 에 시작).
@@ -159,6 +164,20 @@ jobs:
             exit $?
           fi
           args=""
+          if [ "${{ inputs.mode }}" = "prepare" ]; then
+            python -m econblog run --prepare --no-publish ${{ inputs.date && format('--date {0}', inputs.date) || '' }}
+            exit $?
+          fi
+          if [ "${{ inputs.mode }}" = "guide-prepare" ]; then
+            if [ -n "${{ inputs.topic }}" ]; then sel="--topic ${{ inputs.topic }}"; else sel="--scheduled"; fi
+            python -m econblog guide --prepare $sel ${{ inputs.date && format('--date {0}', inputs.date) || '' }}
+            exit $?
+          fi
+          if [ -n "${{ inputs.source_run }}" ]; then   # prepare 가 남긴 재료로 이어 간다 (run·guide)
+            ctx=$(ls output/*/context.json | head -1)
+            echo "재료: $ctx"
+            args="$args --context $ctx"
+          fi
           if [ -n "${{ inputs.date }}" ]; then args="$args --date ${{ inputs.date }}"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then args="$args --dry-run --deliver local,email"; fi
           if [ "${{ inputs.publish }}" = "false" ]; then pub="--no-publish"; else pub=""; fi

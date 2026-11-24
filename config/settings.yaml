@@ -63,7 +63,9 @@ charts:
     days: 180
 
 write:
-  provider: claude          # claude | template
+  # hand: 에이전트가 대화에서 직접 쓴 글(HAND_ANSWERS)을 받는다. API 크레딧을 쓰지 않는다 (2026-11-24 결정).
+  #       답이 없으면 프롬프트만 output/prompts/ 에 남기고 template 으로 대체한다. 흐름은 write/hand.py 참고.
+  provider: hand            # hand | claude | template
   fallback: template
   model: claude-opus-5-5
   effort: medium            # low | medium | high

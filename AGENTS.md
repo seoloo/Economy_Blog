@@ -7,6 +7,11 @@
 국내·해외 경제 뉴스와 블로그를 참고해 **매일 시황/이슈 정리 글 초안과 차트**를 자동으로 만드는 파이프라인입니다.
 발행처는 티스토리이며, 티스토리 Open API가 종료되어 **최종 게시는 사람이 검토 후 직접** 합니다.
 
+**글은 API 를 부르지 않고 에이전트가 대화에서 직접 쓴다** (2026-11-24 소유자 결정, `write.provider: hand`).
+워크플로 `mode=prepare`(시황)·`guide-prepare`(경제 공부)로 차트와 재료(`context.json`)만 만들고,
+`python -m econblog hand-prompts`로 뽑은 프롬프트대로 글 JSON 을 쓴 뒤 `mode=run`(또는 `guide`)에
+`source_run`·`answers`를 넣어 마무리한다. 자세한 흐름은 `src/econblog/write/hand.py` 머리말.
+
 ```
 수집(RSS) → 분류·중복제거(Laya) → 시장 데이터 수집 → 차트 생성 → 초안 작성(Claude) → 저작권 검사 → HTML 렌더링 → 메일 발송
 ```

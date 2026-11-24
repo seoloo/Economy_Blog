@@ -47,13 +47,32 @@ def run(
     offline: bool = False,
     deliver_methods: list[str] | None = None,
     card_methods: list[str] | None = None,
-) -> RenderedPost:
-    """시황 글 초안을 만들어 전달하고, 인스타 카드도 만든다. card_methods 를 따로 주면 카드만 그 방식으로 보낸다."""
-    run_date = run_date or today(settings)
+    prepare: bool = False,
+    context: WriteContext | None = None,
+) -> RenderedPost | None:
+    """시황 글 초안을 만들어 전달하고, 인스타 카드도 만든다. card_methods 를 따로 주면 카드만 그 방식으로 보낸다.
+
+    prepare: 차트까지만 만들고 글 재료(context.json)를 남긴 뒤 멈춘다 (손으로 글을 쓸 때, write/hand.py).
+    context: prepare 가 남긴 재료로 글쓰기부터 이어 간다 (수집·데이터·차트를 다시 하지 않는다).
+    """
+    run_date = context.date if context else (run_date or today(settings))
     out_dir = settings.resolve_output_dir() / run_date.isoformat()
     out_dir.mkdir(parents=True, exist_ok=True)
     log.info("=== %s 실행 (offline=%s) → %s", run_date, offline, out_dir)
+    if context is not None:
+        thumb = fixed_thumbnail(settings, "daily", out_dir / "charts")
+        ctx, selected, snapshot = context, context.articles, context.snapshot
+        charts = ([thumb] if thumb else []) + context.charts
+        publish_warnings: list[str] = []
+    else:
+        ctx, selected, snapshot, charts, publish_warnings = _prepare(settings, run_date, offline, out_dir)
+        if prepare:
+            return None
+    return _finish(settings, run_date, offline, out_dir, ctx, selected, snapshot, charts, publish_warnings,
+                   deliver_methods, card_methods)
 
+
+def _prepare(settings: Settings, run_date: date, offline: bool, out_dir):
     # 1. 수집
     since = datetime.now(timezone.utc) - timedelta(hours=settings.collect.lookback_hours)
     articles = collect_all(settings, since, offline=offline)
@@ -74,9 +93,15 @@ def run(
     log.info("차트 %d개", len(charts))
     publish_warnings = publish_charts(settings, charts, run_date, offline=offline)
 
-    # 5. 초안
     body_charts = [c for c in charts if c.position != "cover"]
     ctx = WriteContext(date=run_date, articles=selected, snapshot=snapshot, charts=body_charts)
+    (out_dir / "context.json").write_text(ctx.model_dump_json(), encoding="utf-8")
+    return ctx, selected, snapshot, charts, publish_warnings
+
+
+def _finish(settings, run_date, offline, out_dir, ctx, selected, snapshot, charts, publish_warnings,
+            deliver_methods, card_methods) -> RenderedPost:
+    # 5. 초안
     content, warnings = write_post(settings, ctx, offline=offline)
     content = polish(settings, content, offline=offline)   # 말투 검사에 걸린 문장만 다시 쓴다
 
@@ -243,15 +268,35 @@ def find_topic(settings: Settings, topic_id: str) -> GuideTopic:
 
 def run_guide(
     settings: Settings,
-    topic: GuideTopic,
+    topic: GuideTopic | None,
     run_date: date | None = None,
     offline: bool = False,
     deliver_methods: list[str] | None = None,
-) -> RenderedPost:
+    prepare: bool = False,
+    context: GuideContext | None = None,
+) -> RenderedPost | None:
+    """prepare·context 는 run() 과 같다 (손으로 글을 쓸 때)."""
+    if context is not None:
+        topic, run_date = context.topic, context.date
     run_date = run_date or today(settings)
     out_dir = settings.resolve_output_dir() / f"{run_date.isoformat()}-guide-{topic.id}"
     out_dir.mkdir(parents=True, exist_ok=True)
     log.info("=== 경제 공부 %s: %s (offline=%s) → %s", run_date, topic.keyword, offline, out_dir)
+    chart_dir = out_dir / "charts"
+    chart_dir.mkdir(parents=True, exist_ok=True)
+    if context is not None:
+        ctx, snapshot, warnings = context, context.snapshot, []
+        cover = fixed_thumbnail(settings, "guide", chart_dir) or guide_cover(
+            settings, topic.keyword, topic.subtitle, chart_dir / f"{topic.id}_cover.png")
+        charts = [cover] + context.charts
+    else:
+        ctx, snapshot, charts, warnings = _prepare_guide(settings, topic, run_date, offline, out_dir, chart_dir)
+        if prepare:
+            return None
+    return _finish_guide(settings, topic, run_date, offline, out_dir, ctx, snapshot, charts, warnings, deliver_methods)
+
+
+def _prepare_guide(settings, topic, run_date, offline, out_dir, chart_dir):
 
     # 1. 시장 데이터 (주제에 필요한 시리즈만, 장기 차트용으로 길게)
     keys = sorted(set(topic.series) | {k for c in topic.charts for k in c.series})
@@ -261,8 +306,6 @@ def run_guide(
 
     # 2. 차트: 대표 이미지(경제 공부 고정 썸네일, 없으면 키워드 카드) + 주제별 장기 차트
     #    (파일 이름이 시황 차트와 겹치지 않게 주제 아이디를 붙인다)
-    chart_dir = out_dir / "charts"
-    chart_dir.mkdir(parents=True, exist_ok=True)
     specs = [c.model_copy(update={"key": f"{topic.id}_{c.key}"}) for c in topic.charts]
     cover = fixed_thumbnail(settings, "guide", chart_dir) or guide_cover(
         settings, topic.keyword, topic.subtitle, chart_dir / f"{topic.id}_cover.png")
@@ -271,8 +314,14 @@ def run_guide(
     log.info("차트 %d개", len(charts))
     warnings = publish_charts(settings, charts, run_date, offline=offline)
 
-    # 3. 초안
     ctx = GuideContext(date=run_date, topic=topic, snapshot=snapshot, charts=charts[1:])
+    (out_dir / "context.json").write_text(ctx.model_dump_json(), encoding="utf-8")
+    return ctx, snapshot, charts, warnings
+
+
+def _finish_guide(settings, topic, run_date, offline, out_dir, ctx, snapshot, charts, warnings,
+                  deliver_methods) -> RenderedPost:
+    # 3. 초안
     content, write_warnings = write_guide(settings, ctx, offline=offline)
     content = polish(settings, content, offline=offline)
     warnings = write_warnings + warnings

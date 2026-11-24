@@ -12,6 +12,7 @@ from econblog.write.base import WriteContext
 log = logging.getLogger(__name__)
 
 WRITERS: dict[str, str] = {
+    "hand": "econblog.write.hand:HandWriter",
     "claude": "econblog.write.claude:ClaudeWriter",
     "template": "econblog.write.template:TemplateWriter",
 }

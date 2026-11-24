@@ -13,6 +13,7 @@ from econblog.write.prompting import guide_rows, guide_system_prompt, guide_user
 log = logging.getLogger(__name__)
 
 GUIDE_WRITERS: dict[str, str] = {
+    "hand": "econblog.write.hand:HandGuideWriter",
     "claude": "econblog.write.guide:ClaudeGuideWriter",
     "template": "econblog.write.guide:TemplateGuideWriter",
 }

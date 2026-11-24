@@ -19,6 +19,7 @@ from econblog.write.prompting import (
 log = logging.getLogger(__name__)
 
 CARD_WRITERS: dict[str, str] = {
+    "hand": "econblog.write.hand:HandCardWriter",
     "claude": "econblog.write.cards:ClaudeCardWriter",
     "template": "econblog.write.cards:TemplateCardWriter",
 }

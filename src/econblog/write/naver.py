@@ -23,17 +23,28 @@ NUM = re.compile(r"\d[\d,]*(?:\.\d+)?(?!\d|[,.]\d|\s*(?:위|번째))")
 MAX_SHARED = 40   # 원본과 이만큼(글자) 넘게 똑같이 이어지면 경고
 
 
-def rewrite_for_naver(settings: Settings, content: T, offline: bool = False) -> tuple[T | None, list[str]]:
-    if offline or settings.write.provider != "claude":
-        return None, []
-    from econblog.write.claude import make_client, structured_call
+def naver_prompt(settings: Settings, content: T) -> tuple[str, str]:
     from econblog.write.prompting import _env, guide_system_prompt, system_prompt
 
     system = guide_system_prompt(settings) if isinstance(content, GuidePost) else system_prompt(settings)
     user = _env(settings).get_template("naver_rewrite.md.j2").render(
         original=content.model_dump_json(indent=1))
+    return system, user
+
+
+def rewrite_for_naver(settings: Settings, content: T, offline: bool = False) -> tuple[T | None, list[str]]:
+    if offline or settings.write.provider not in ("claude", "hand"):
+        return None, []
+    system, user = naver_prompt(settings, content)
     try:
-        naver = structured_call(make_client(), settings, system, user, type(content))
+        if settings.write.provider == "hand":   # 네이버판도 손으로 쓴 답(naver)을 받는다
+            from econblog.write.hand import answer
+
+            naver = answer(settings, "naver", system, user, type(content))
+        else:
+            from econblog.write.claude import make_client, structured_call
+
+            naver = structured_call(make_client(), settings, system, user, type(content))
     except Exception as e:  # noqa: BLE001
         log.warning("네이버판 다시 쓰기 실패: %s", e)
         return None, [f"네이버판 다시 쓰기 실패로 티스토리판과 같은 글을 넣었습니다: {e}"]
