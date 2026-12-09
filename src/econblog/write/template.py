@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from econblog.models import Issue, PostContent, Series
+from econblog.models import PostContent, PostSection, Series, WatchPoint
 from econblog.write.base import WriteContext, Writer
 from econblog.write.prompting import title_tail
 
@@ -33,23 +33,27 @@ class TemplateWriter(Writer):
             return [", ".join(lines) + "했습니다."] if lines else ["(데이터 없음)"]
 
         issues = [
-            Issue(
-                title=f"[검토 필요] {x.article.title}",
+            PostSection(
+                heading=f"[검토 필요] {x.article.title}",
                 paragraphs=[f"({x.article.source_name}) {x.article.summary or '요약 없음'}", "→ 분석을 직접 작성하세요."],
                 reference_urls=[x.article.url],
             )
-            for x in ctx.articles[:4]
+            for x in ctx.articles[:3]
         ]
         top = ctx.articles[0].topic if ctx.articles else "시장"
         return PostContent(
             title=f"[템플릿 초안] {top} 정리 | {title_tail(self.settings, ctx.date)}",
-            lead="LLM 없이 데이터로만 만든 뼈대 초안입니다. 도입부와 분석을 직접 채워 넣어야 합니다.",
-            summary_line="(오늘 시장 한 줄 요약을 직접 작성하세요)",
-            global_market=para("index_global", "rates", "commodity"),
-            korea_market=para("index_kr", "fx"),
-            korea_checkpoints=["(해외 흐름이 오늘 국내 증시에 줄 영향을 직접 작성하세요)"],
-            issues=issues,
-            watch_points=["(직접 작성)"],
-            closing="(마무리 한두 문장을 직접 작성하세요)",
+            lead=[f"안녕하세요, {self.settings.blog_name}입니다.",
+                  "LLM 없이 데이터로만 만든 뼈대 초안입니다. 도입부와 분석을 직접 채워 넣어야 합니다."],
+            sections=[
+                PostSection(heading="밤사이 미국 시장은 어땠을까?", paragraphs=para("index_global", "rates", "commodity")),
+                PostSection(heading="어제 국내 증시는 어땠을까?", paragraphs=para("index_kr", "fx")),
+                *issues,
+                PostSection(heading="오늘 국내 증시에서는 무엇을 볼까?",
+                            paragraphs=["(해외 흐름이 오늘 국내 증시에 줄 영향을 직접 작성하세요)"]),
+            ],
+            now_comment="(표에서 눈에 띄는 숫자를 직접 해석하세요)",
+            watch_points=[WatchPoint(item="(직접 작성)", why="(왜 보는지 직접 작성)")],
+            closing="(마치며 문단을 직접 작성하세요) 읽어 주셔서 감사합니다.",
             tags=["미국증시", "코스피", "경제", "시황", "환율", "금리"],
         )

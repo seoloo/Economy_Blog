@@ -3,15 +3,14 @@
 import json
 from datetime import date
 
-from econblog.models import Issue, PostContent
+from econblog.models import PostContent, PostSection, WatchPoint
 from econblog.pipeline import run
 from econblog.write import write_post
 from econblog.write.hand import export_prompts, load_context
 
-POST = PostContent(title="젠슨 황 복귀에 나스닥 6% | 11월 24일(화) 미국증시·코스피 시황", lead="도입",
-                   summary_line="한 줄", global_market=["해외"], korea_market=["국내"], korea_checkpoints=["체크"],
-                   issues=[Issue(title="이슈", paragraphs=["분석"], reference_urls=[])], watch_points=["CPI"],
-                   closing="정리", tags=["코스피"])
+POST = PostContent(title="젠슨 황 복귀에 나스닥 6% | 11월 24일(화) 미국증시·코스피 시황", lead=["도입"],
+                   sections=[PostSection(heading="나스닥은 왜 올랐을까?", paragraphs=["분석"])], now_comment="숫자",
+                   watch_points=[WatchPoint(item="CPI", why="물가")], closing="정리", tags=["코스피"])
 
 
 def _prepared(settings):

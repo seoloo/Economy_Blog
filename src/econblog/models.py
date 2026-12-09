@@ -155,7 +155,7 @@ class ChartSpec(BaseModel):
     series: list[str]
     days: int = 90
     note: str = ""
-    position: Literal["cover", "lead", "body"] = "body"  # 본문 위치: 맨 위 대표 이미지 / 요약 상자 아래 / 차트 섹션
+    position: Literal["cover", "lead", "body"] = "body"  # cover 는 맨 위 대표 이미지. 나머지는 글쓴이가 고른 소제목 끝, 안 고르면 「지금 수치」 아래
     # 시장 데이터가 아닌 고정 숫자 차트(share_bar)만 쓴다: 항목 → 값(%), 출처 (예: 달러인덱스 구성 통화 비중)
     values: dict[str, float] = Field(default_factory=dict)
     source: str = ""
@@ -175,27 +175,35 @@ class Chart(BaseModel):
 # ---------------------------------------------------------------- 초안 (LLM 출력 스키마)
 
 
-class Issue(BaseModel):
-    title: str = Field(description="이슈 제목. 기사 제목을 그대로 쓰지 말고 직접 요약한다.")
-    paragraphs: list[str] = Field(description="이슈 설명과 분석. 3~5개 문단, 문단마다 1~2문장.")
-    reference_urls: list[str] = Field(description="참고한 기사 URL. 입력으로 받은 URL만 사용한다.")
+class PostSection(BaseModel):
+    heading: str = Field(description="소제목. 독자가 궁금해할 질문형 (예: \"연준은 왜 또 금리를 올렸을까?\"). "
+                                     "\"해외 시장\", \"이슈 1\" 같은 이름표는 쓰지 않는다.")
+    paragraphs: list[str] = Field(description="문단 3~5개. 문단마다 2~3문장.")
+    charts: list[str] = Field(default_factory=list, description="이 소제목 끝에 넣을 자동 차트 키. 프롬프트의 「본문에 자동으로 "
+                                                                "들어가는 요소」에 있는 키만 쓴다. 없으면 [].")
+    reference_urls: list[str] = Field(default_factory=list,
+                                      description="이 소제목에서 참고한 기사 URL. 입력으로 받은 URL만 그대로 쓴다. 없으면 [].")
+
+
+class WatchPoint(BaseModel):
+    item: str = Field(description="앞으로 확인할 일정·지표 이름 (짧게).")
+    why: str = Field(description="왜 보는지 1~2문장.")
 
 
 class PostContent(BaseModel):
-    """글쓴이(Writer)가 만들어야 하는 본문 구조. 레이아웃은 templates/ 가 담당한다.
+    """글쓴이(Writer)가 만들어야 하는 시황 글 본문. 레이아웃은 templates/ 가 담당한다.
 
-    필드 순서가 곧 LLM 이 쓰는 순서이므로, 글의 흐름대로 둔다.
+    필드 순서가 곧 LLM 이 쓰는 순서이므로, 글의 흐름대로 둔다. 경제 공부 글(GuidePost)과 같은 형식이다 (2026-12-10).
+    흐름: 인사 도입 → 질문형 소제목(문단 + 차트) → 지금 수치(표) → 앞으로 확인할 일정 → 마치며 → 키워드 줄
     """
 
-    title: str = Field(description="글 제목. 작성 요청에 적힌 형식(연재 머리말 | 날짜 | 질문 한 줄)을 그대로 따른다.")
-    lead: str = Field(description="도입부 2~3문장. 오늘 무엇을 정리했는지 말하고, 글에서 어떤 순서로 무엇을 볼 수 있는지 짚는다.")
-    summary_line: str = Field(description="오늘 시장을 한 문장(40자 안팎)으로 요약. '오늘 시장 한눈에' 상자 맨 위에 들어간다.")
-    global_market: list[str] = Field(description="해외 시장 시황 문단 목록. 문단마다 1~2문장.")
-    korea_market: list[str] = Field(description="국내 시장 시황 문단 목록. 문단마다 1~2문장.")
-    korea_checkpoints: list[str] = Field(description="해외 흐름이 오늘 국내 증시에 줄 수 있는 영향 2~4개. 항목마다 1~2문장.")
-    issues: list[Issue] = Field(description="오늘의 주요 이슈 3~5개.")
-    watch_points: list[str] = Field(description="앞으로 확인할 일정·지표 체크포인트.")
-    closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 2~3문장. 요약을 되풀이하지 않고, 제목의 질문에 답한 뒤 다음 장에서 먼저 볼 것 하나로 끝낸다.")
+    title: str = Field(description="글 제목. 작성 요청에 적힌 형식(질문 한 줄 | 날짜 연재 머리말)을 그대로 따른다.")
+    lead: list[str] = Field(description="도입 문단 2개. 첫 문단은 인사와 밤사이 핵심 흐름, 둘째 문단은 가장 눈에 띄는 숫자와 독자의 질문.")
+    sections: list[PostSection] = Field(description="본문 소제목 5~6개. 미국 시장 → 금리·달러 → 국내 시장 → 이슈 → 오늘 국내 증시에서 볼 것.")
+    now_comment: str = Field(description="'지금 수치로 보면?' 표 아래 2~3문장. 눈에 띄는 숫자 두세 개가 어떻게 이어지는지.")
+    watch_points: list[WatchPoint] = Field(description="앞으로 확인할 일정·지표 3~4개.")
+    closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 5~7문장. 제목의 질문에 답하는 핵심 → 어제 숫자의 특징 → 독자 돈에 닿는 "
+                                     "예시 → 마음에 걸리는 점이나 오늘 장에서 먼저 볼 것 → '읽어 주셔서 감사합니다.' 순서.")
     tags: list[str] = Field(description="네이버 블로그 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
     keywords: list[str] = Field(default_factory=list,
                                 description="글 맨 끝 키워드 줄에 넣을 검색어 5~8개. 사람들이 검색창에 칠 법한 말 (띄어쓰기 가능).")

@@ -4,17 +4,17 @@ from conftest import make_article
 
 from econblog.deliver.email import build_message
 from econblog.guard.copyright import find_copied_passages
-from econblog.models import Issue, PostContent, Quote
+from econblog.models import Chart, Draft, PostContent, PostSection, Quote, WatchPoint
 from econblog.pipeline import run
 from econblog.render.quotes import DOWN_COLOR, FLAT_COLOR, UP_COLOR, build_table, format_quote
 
 
 def _content(paragraph: str) -> PostContent:
     return PostContent(
-        title="11월 7일 시황", lead="요약", summary_line="한 줄", global_market=[paragraph], korea_market=["국내"],
-        korea_checkpoints=["체크"],
-        issues=[Issue(title="이슈", paragraphs=["분석"], reference_urls=["https://example.com/a"])],
-        watch_points=["FOMC"], closing="마무리", tags=["경제"],
+        title="11월 7일 시황", lead=["요약"],
+        sections=[PostSection(heading="해외 시장은?", paragraphs=[paragraph]),
+                  PostSection(heading="이슈는?", paragraphs=["분석"], reference_urls=["https://example.com/a"])],
+        now_comment="숫자", watch_points=[WatchPoint(item="FOMC", why="금리")], closing="마무리", tags=["경제"],
     )
 
 
@@ -61,16 +61,18 @@ def test_dry_run_end_to_end(settings):
     assert not (out / "post.html").exists() and not (out / "preview.html").exists()
     html = (out / "naver.html").read_text(encoding="utf-8")
     assert "[사진] index_change.png" in html and "<img" not in html   # 공개 주소가 없으면 그림 대신 안내 줄
-    assert html.index("[사진] thumb_market.jpg") < html.index("오늘 시장 한눈에")  # 시황 썸네일이 맨 위
+    # 경제 공부 글과 같은 형식 (2026-12-10): 인사 도입 → 제목 소제목 + 썸네일 → 질문형 소제목 → 지금 수치
+    assert html.index("안녕하세요") < html.index("[사진] thumb_market.jpg") < html.index("지금 수치로 보면?")
     assert not (out / "charts" / "cover.png").exists()  # 고정 썸네일이 있으면 데이터 표지는 그리지 않는다
     assert "권유하지 않습니다" in html
     assert "<h1" not in html and "네이버 블로그 초안" not in html   # 붙여넣을 본문만 (제목은 제목 칸에)
-    # 데이터로 만든 요약 상자·표와 새 섹션
-    for text in ("오늘 시장 한눈에", "<table", "코스피", "국내 증시 체크포인트", "마치며", "키워드: 미국증시"):
+    # 데이터로 만든 표와 공부 글과 같은 소제목
+    for text in ("지금 수치로 보면?", "<table", "코스피", "앞으로 확인할 일정", "마치며", "키워드: 미국증시"):
         assert text in html, text
     assert "최근에 올라온 글" not in html
     assert html.index("마치며") < html.index("※ 이 글은") < html.index("키워드:")
-    assert html.index("오늘 시장 한눈에") < html.index("해외 시장") < html.index("국내 시장")
+    assert html.index("지금 수치로 보면?") < html.index("해외 시장") < html.index("국내 시장") < html.index("앞으로 확인할 일정")
+    assert "오늘 시장 한눈에" not in html and "이슈 1" not in html
     assert "<th" not in html and "<thead" not in html
     assert post.draft.content.title.startswith("[템플릿 초안] ")
     assert post.draft.content.title.endswith(" | 11월 6일(금) 미국증시·코스피 시황")
@@ -81,7 +83,7 @@ def test_dry_run_end_to_end(settings):
     body = next(p.get_content() for p in msg.walk() if p.get_content_type() == "text/html" and not p.get_filename())
     tags = ", ".join(post.draft.content.tags)
     assert "네이버 블로그 초안" in body and f">{tags}</div>" in body
-    assert body.index("네이버 블로그 초안") < body.index("오늘 시장 한눈에")
+    assert body.index("네이버 블로그 초안") < body.index("지금 수치로 보면?")
     assert 'src="cid:index_change"' in body and "[사진] index_change.png" not in body
     assert any(p.get("Content-ID") == "<index_change>" for p in msg.walk())
     attachments = {p.get_filename() for p in msg.iter_attachments()}
@@ -202,7 +204,7 @@ def test_without_thumbnail_each_post_draws_its_own_cover(settings):
     settings.thumbnails = {}
     post = run(settings, run_date=date(2026, 11, 6), offline=True, deliver_methods=["local"])
     html = (post.output_dir / "naver.html").read_text(encoding="utf-8")
-    assert html.index("[사진] cover.png") < html.index("오늘 시장 한눈에")
+    assert html.index("[사진] cover.png") < html.index("지금 수치로 보면?")
     assert not (post.output_dir / "charts" / "thumb_market.jpg").exists()
 
 
@@ -224,3 +226,14 @@ def test_published_chart_is_an_image_in_the_post(settings):
     charts = [c.model_copy(update={"url": f"https://example.com/{c.path.name}"}) for c in post.draft.charts]
     again = render_post(settings, post.draft.model_copy(update={"charts": charts}), post.output_dir)
     assert '<img src="https://example.com/index_change.png"' in again.html and "[사진]" not in again.html
+
+
+def test_post_charts_go_under_the_section_that_names_them():
+    from econblog.render.html import place_post_charts
+    content = _content("문단").model_copy(deep=True)
+    content.sections[1].charts = ["usdkrw", "nope", "usdkrw"]
+    charts = [Chart(key=k, title=k, path="x.png", alt_text=k, source_note="", position=pos)
+              for k, pos in [("cover", "cover"), ("index_change", "lead"), ("usdkrw", "body"), ("us_rates", "body")]]
+    placed, rest = place_post_charts(Draft(date=date(2026, 12, 10), content=content, charts=charts))
+    assert [[c.key for c in sec] for sec in placed] == [[], ["usdkrw"]]
+    assert [c.key for c in rest] == ["index_change", "us_rates"]

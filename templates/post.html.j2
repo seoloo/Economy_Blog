@@ -1,70 +1,48 @@
-{#- 시황 글 (네이버 블로그 붙여넣기용 naver.html).
-    흐름: 대표 이미지 → 도입 → 오늘 시장 한눈에 → 1.해외(표) → 2.국내(표) → 3.체크포인트 → 4.차트 → 5.이슈 → 6.일정
-          → 7.마치며 → 참고 자료 → 면책 문구 → 키워드 줄
+{#- 시황 글 (네이버 블로그 붙여넣기용 naver.html). 경제 공부 글(guide.html.j2)과 같은 형식이다 (2026-12-10 소유자 결정).
+    흐름: 인사 도입 → 제목 큰 소제목 + 대표 이미지 → 질문형 소제목(문단 + 그 소제목에 둔 차트)
+          → 첫 소제목 뒤 지금 수치로 보면?(해외·국내 표, 나머지 차트, 해석) → 앞으로 확인할 일정 → 마치며
+          → 참고 자료 → 면책 문구 → 키워드 줄
+    차트 자리는 render/html.py 의 place_post_charts 가 정한다.
     공통 부품(간격·라벨·표·상자)은 _blog.html.j2 에 있다. -#}
-{%- from "_blog.html.j2" import ACCENT, SOFT, MUTED, sty, gap, p, h2, label, chart_block, quote_table, paragraphs, page_open, wrap_up, footer with context -%}
+{%- from "_blog.html.j2" import ACCENT, MUTED, sty, gap, p, h2, h3, chart_block, quote_table, paragraphs, page_open, wrap_up, footer with context -%}
 
 {{ page_open(c) }}
-{% if cover %}{{ chart_block(cover, caption=False) }}{% endif %}
+
+{{ paragraphs(c.lead) }}
+{{ h2(c.title | plain, num=False) }}
+{% if cover %}{{ chart_block(cover, caption=False) }}
+{{ gap() }}{% endif %}
+
+{%- for sec in c.sections %}
+{{ h3(sec.heading | plain) }}
+{{ paragraphs(sec.paragraphs) }}
+{%- for chart in section_charts[loop.index0] %}
+{{ chart_block(chart) }}
 {{ gap() }}
-{{ p(c.lead | rich) }}
-{{ gap() }}
+{%- endfor %}
+{%- if loop.first %}
 
-{#- 오늘 시장 한눈에: 회색 테두리 상자 안에 요약 한 줄 + 지표 줄 -#}
-<blockquote data-ke-style="style3"{{ sty("margin:20px 0;padding:18px 22px;background:#fcfcfc;border:1px solid #dddddd;") }}>
-{{ p("<b>오늘 시장 한눈에</b>" | safe, "size14", "color:" ~ ACCENT ~ ";font-size:13px;margin-bottom:4px;") }}
-{{ p(("<b>" | safe) ~ (c.summary_line | plain) ~ ("</b>" | safe), "size18", "font-size:18px;") }}
-{%- if glance.rows %}
-<p data-ke-size="size16"{{ sty("margin:0 0 8px;line-height:1.9;") }}>
-{%- for r in glance.rows %}{% if not loop.first %}<br>{% endif %}· {{ r.label }} <b>{{ r.value }}</b> <span style="color:{{ r.color }};">{{ r.headline }}</span>{% endfor %}</p>
-{{ p(glance.note, "size14", "color:" ~ MUTED ~ ";font-size:13px;margin:0;") }}
-{%- endif %}
-</blockquote>
-{{ gap() }}
-{% for chart in lead_charts %}{{ chart_block(chart) }}
-{% endfor %}
-
-{{ h2("해외 시장") }}
-{{ quote_table(global_table) }}
-{{ paragraphs(c.global_market) }}
-
-{{ h2("국내 시장") }}
-{{ quote_table(korea_table) }}
-{{ paragraphs(c.korea_market) }}
-{%- if c.korea_checkpoints %}
-
-{{ h2("국내 증시 체크포인트") }}
-{% for k in c.korea_checkpoints %}{{ p(label(loop.index) ~ "&nbsp; "|safe ~ (k | rich)) }}{% if not loop.last %}{{ gap() }}{% endif %}
-{% endfor %}
-{%- endif %}
-{%- if body_charts %}
-
-{{ h2("차트로 보는 주요 지표") }}
+{{ h3("지금 수치로 보면?") }}
+{%- for name, table in [("해외 시장", global_table), ("국내 시장", korea_table)] if table.rows %}
+{{ p(("<b>" | safe) ~ name ~ ("</b>" | safe), "size14", "color:" ~ ACCENT ~ ";font-size:14px;margin-bottom:6px;") }}
+{{ quote_table(table) }}
+{%- endfor %}
 {% for chart in body_charts %}{{ chart_block(chart) }}
 {{ gap() }}
 {% endfor %}
+{{ p(c.now_comment | rich) }}
 {%- endif %}
-
-{{ h2("오늘의 주요 이슈") }}
-{% for issue in c.issues %}
-{%- if not loop.first %}{{ gap(2) }}{% endif %}
-<h3 data-ke-size="size23"{{ sty("font-size:19px;margin:28px 0 10px;line-height:1.5;") }}>{{ label("이슈 " ~ loop.index) }}&nbsp; {{ issue.title | plain }}</h3>
-{{ gap() }}
-{{ paragraphs(issue.paragraphs) }}
-{%- if issue.reference_urls %}
-<p data-ke-size="size14"{{ sty("color:" ~ MUTED ~ ";font-size:13px;margin:0 0 8px;") }}>참고:
-{%- for url in issue.reference_urls %} <a href="{{ url }}" target="_blank" rel="noopener nofollow" style="color:{{ MUTED }};">{{ ref_names.get(url, "원문") }}</a>{% if not loop.last %},{% endif %}{% endfor %}</p>
-{%- endif %}
-{% endfor %}
-
+{%- endfor %}
 {%- if c.watch_points %}
-{{ h2("앞으로 확인할 일정·지표") }}
-<ul style="list-style-type:disc;" data-ke-list-type="disc">
-{% for w in c.watch_points %}  <li>{{ w | rich }}</li>
-{% endfor %}</ul>
+
+{{ h3("앞으로 확인할 일정") }}
+{% for w in c.watch_points %}{% if not loop.first %}{{ gap() }}{% endif %}
+{{ p(("<b>" | safe) ~ "①②③④⑤⑥"[loop.index0] ~ " " ~ (w.item | plain) ~ ("</b>" | safe), "size16", "color:" ~ ACCENT ~ ";") }}
+{{ p(("→ " | safe) ~ (w.why | rich)) }}
+{% endfor %}
 {%- endif %}
 
-{{ wrap_up(c.closing) }}
+{{ wrap_up(c.closing, "h3") }}
 
 {%- if references %}
 <p data-ke-size="size14"{{ sty("color:" ~ MUTED ~ ";font-size:13px;line-height:1.8;margin:24px 0 16px;") }}><b>참고 자료</b>

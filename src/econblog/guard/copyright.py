@@ -32,12 +32,13 @@ def post_texts(content: PostContent | GuidePost) -> list[str]:
         for m in content.myths:
             texts += [m.myth, m.fact]
         return [t for t in texts if t]
-    texts = [
-        content.title, content.lead, content.summary_line, *content.global_market, *content.korea_market,
-        *content.korea_checkpoints, *content.watch_points, content.closing,
-    ]
-    for issue in content.issues:
-        texts += [issue.title, *issue.paragraphs]
+    texts = [content.title, *content.lead]   # 글에 나오는 순서대로
+    for sec in content.sections:
+        texts += [sec.heading, *sec.paragraphs]
+    texts.append(content.now_comment)
+    for w in content.watch_points:
+        texts += [w.item, w.why]
+    texts.append(content.closing)
     return [t for t in texts if t]
 
 

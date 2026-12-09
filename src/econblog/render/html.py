@@ -35,11 +35,11 @@ def ref_link(a: Article) -> RefLink:
 
 
 def _cited_references(draft: Draft) -> list[RefLink]:
-    """이슈에서 실제로 인용한 기사만 참고 자료로 남긴다 (등장 순서 유지)."""
+    """소제목에서 실제로 인용한 기사만 참고 자료로 남긴다 (등장 순서 유지)."""
     by_url = {a.url: a for a in draft.references}
     seen: list[RefLink] = []
-    for issue in draft.content.issues:
-        for url in issue.reference_urls:
+    for sec in draft.content.sections:
+        for url in sec.reference_urls:
             article = by_url.get(url)
             if article and (link := ref_link(article)) not in seen:
                 seen.append(link)
@@ -78,19 +78,17 @@ def _render(template, draft: Draft | GuideDraft, out_dir: Path, common: dict) ->
 
 def render_post(settings: Settings, draft: Draft, out_dir: Path) -> RenderedPost:
     template = _env(settings).get_template("post.html.j2")
-    references = _cited_references(draft)
     post = settings.post
+    section_charts, now_charts = place_post_charts(draft)
     common = dict(
         draft=draft,
         c=draft.content,
         cover=next((ch for ch in draft.charts if ch.position == "cover"), None),
-        lead_charts=[ch for ch in draft.charts if ch.position == "lead"],
-        body_charts=[ch for ch in draft.charts if ch.position == "body"],
-        glance=build_table(draft.quotes, post.glance),
+        section_charts=section_charts,
+        body_charts=now_charts,
         global_table=build_table(draft.quotes, post.global_table),
         korea_table=build_table(draft.quotes, post.korea_table),
-        references=references,
-        ref_names={a.url: ref_link(a).source_name for a in draft.references},
+        references=_cited_references(draft),
     )
     return _render(template, draft, out_dir, common)
 
@@ -112,6 +110,19 @@ def render_guide(settings: Settings, draft: GuideDraft, out_dir: Path) -> Render
         source_note="자료: " + ", ".join(sources) if sources else "자료: Yahoo Finance, FRED, 한국은행 ECOS",
     )
     return _render(template, draft, out_dir, common)
+
+
+def place_post_charts(draft: Draft) -> tuple[list[list[Chart]], list[Chart]]:
+    """시황 글 차트 자리: 글쓴이가 sections[].charts 에 키를 적은 차트는 그 소제목 끝, 나머지는 「지금 수치」 표 아래."""
+    body = [ch for ch in draft.charts if ch.position != "cover"]
+    by_key = {ch.key: ch for ch in body}
+    used: set[str] = set()
+    placed = []
+    for sec in draft.content.sections:
+        here = [by_key[k] for k in dict.fromkeys(sec.charts) if k in by_key and k not in used]
+        used.update(ch.key for ch in here)
+        placed.append(here)
+    return placed, [ch for ch in body if ch.key not in used]
 
 
 def place_guide_charts(draft: GuideDraft) -> tuple[list[list[Chart]], list[Chart]]:

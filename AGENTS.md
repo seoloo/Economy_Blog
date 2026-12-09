@@ -112,11 +112,16 @@ tests/
 - 순서: `mode=guide-prepare` 실행 → 아티팩트의 `context.json` 받기 → 글 JSON 쓰기 →
   `HAND_ANSWERS=<답 파일> python -m econblog guide --topic <id> --context <context.json> --deliver local`로 로컬 확인 →
   `mode=guide` + `source_run`(prepare 실행 번호) + `answers`로 메일 발송.
+  시황 글은 `mode=prepare` → `python -m econblog hand-prompts --context <context.json>` →
+  `HAND_ANSWERS=<답 파일> python -m econblog run --context <context.json> --deliver local` → `mode=run` + `source_run` + `answers`.
+- **시황 글도 경제 공부 글과 같은 말투·형식으로 쓴다** (2026-12-10 소유자 결정): 인사 도입 → 질문형 소제목마다 2~3문장 문단과 그 소제목의 차트 →
+  「지금 수치로 보면?」 표 → 앞으로 확인할 일정 → 마치며(「읽어 주셔서 감사합니다.」로 끝). 시황 전용 상자·번호 소제목(「오늘 시장 한눈에」, 「1. 해외 시장」, 「이슈 1」)은 없앴다.
+  미국 지수처럼 장 마감 뒤에도 움직이는 값(환율·금·유가 선물)이 있으니 prepare 는 미국 장 마감 뒤에 돌리고, 전날과 똑같은 값(등락 0.00%)이 보이면 한 번 더 받는다.
 - 보내기 전에 반드시 한다.
   1. **숫자 대조**: 글의 모든 숫자(값·등락률·날짜·최고·최저·예시 계산)를 마무리에 쓸 `source_run`의 `context.json`으로 다시 계산해 맞춘다. prepare 를 다시 돌리면 값이 바뀌므로 마지막 context 가 기준이다. 데이터로 확인되지 않는 원인(예: "외국인 매수 때문에 원화가 강했다")은 쓰지 않는다.
   2. **말투 대조**: 본문만이 아니라 그림 제목·부제·그림 아래 설명·표 칸·개념도 상자, 코드가 만드는 문구(차트 제목·출처 줄)까지 `_human.md`·`_voice.md`의 지적과 한 줄씩 대조한다. 로컬 실행에서 `guard` 경고 0건도 확인하지만, 검사는 정해진 글자만 세므로 경고가 없다고 끝난 게 아니다.
-  3. **분량·그림**: 본문은 공백 빼고 3,000~3,500자, 차트·개념도는 관련 소제목 아래에 둔다(`prompts/guide.md.j2`, 2026-12-09).
-  4. **인코딩**: 답 JSON(`{"guide": {...}}`)과 워크플로 입력 JSON은 `ensure_ascii=True`로 만들고 `gh workflow run daily.yml --json < inputs.json`으로 넘긴다. 윈도우 콘솔 출력(cp949)으로 만든 파일은 한글이 깨진 채 메일까지 간다(2026-12-09).
+  3. **분량·그림**: 본문은 공백 빼고 3,000~3,500자, 차트·개념도는 관련 소제목 아래에 둔다(`prompts/guide.md.j2` 2026-12-09, 시황은 `prompts/daily_post.md.j2` 2026-12-10).
+  4. **인코딩**: 답 JSON(`{"guide": {...}}`, 시황은 `{"post": {...}}`)과 워크플로 입력 JSON은 `ensure_ascii=True`로 만들고 `gh workflow run daily.yml --json < inputs.json`으로 넘긴다. 윈도우 콘솔 출력(cp949)으로 만든 파일은 한글이 깨진 채 메일까지 간다(2026-12-09).
   5. 소유자에게 확인받을 때는 렌더한 HTML 미리보기를 데스크톱 앱에서 바로 보이게 보낸다.
 
 ## 저작권 규칙 (반드시 지킬 것)
