@@ -189,7 +189,7 @@ class PostContent(BaseModel):
     summary_line: str = Field(description="오늘 시장을 한 문장(40자 안팎)으로 요약. '오늘 시장 한눈에' 상자 맨 위에 들어간다.")
     global_market: list[str] = Field(description="해외 시장 시황 문단 목록. 문단마다 1~2문장.")
     korea_market: list[str] = Field(description="국내 시장 시황 문단 목록. 문단마다 1~2문장.")
-    korea_checkpoints: list[str] = Field(description="해외 흐름이 오늘 한국 증시에 줄 수 있는 영향 2~4개. 항목마다 1~2문장.")
+    korea_checkpoints: list[str] = Field(description="해외 흐름이 오늘 국내 증시에 줄 수 있는 영향 2~4개. 항목마다 1~2문장.")
     issues: list[Issue] = Field(description="오늘의 주요 이슈 3~5개.")
     watch_points: list[str] = Field(description="앞으로 확인할 일정·지표 체크포인트.")
     closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 2~3문장. 요약을 되풀이하지 않고, 제목의 질문에 답한 뒤 다음 장에서 먼저 볼 것 하나로 끝낸다.")
@@ -252,7 +252,7 @@ class GuidePost(BaseModel):
     sections: list[GuideSection] = Field(description="본문 소제목 4~6개. 첫 소제목은 뜻을 설명하는 \"~란?\".")
     now_comment: str = Field(description="'지금 수치' 데이터를 근거로 현재 상황을 해석하는 2~3문장.")
     myths: list[GuideMyth] = Field(description="흔히 하는 오해 3~4개.")
-    closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 2~3문장. 요약·교훈·방법 안내로 끝내지 않고, 지금 수치에서 느낀 점이나 모르는 점 한 문장과 다음 주제 예고로 끝낸다.")
+    closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 3~4문장. 요약·교훈·방법 안내로 끝내지 않고, 지금 수치에서 본 특징 한 문장, 본문과 이어지는 다음 주제 예고, '읽어 주셔서 감사합니다.'로 끝낸다.")
     tags: list[str] = Field(description="네이버 블로그 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
     keywords: list[str] = Field(description="글 맨 끝 키워드 줄에 넣을 검색어 5~8개 (띄어쓰기 가능).")
 

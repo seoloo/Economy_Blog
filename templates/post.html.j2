@@ -33,7 +33,7 @@
 {{ paragraphs(c.korea_market) }}
 {%- if c.korea_checkpoints %}
 
-{{ h2("한국 증시 체크포인트") }}
+{{ h2("국내 증시 체크포인트") }}
 {% for k in c.korea_checkpoints %}{{ p(label(loop.index) ~ "&nbsp; "|safe ~ (k | rich)) }}{% if not loop.last %}{{ gap() }}{% endif %}
 {% endfor %}
 {%- endif %}

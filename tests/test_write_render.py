@@ -66,7 +66,7 @@ def test_dry_run_end_to_end(settings):
     assert "권유하지 않습니다" in html
     assert "<h1" not in html and "네이버 블로그 초안" not in html   # 붙여넣을 본문만 (제목은 제목 칸에)
     # 데이터로 만든 요약 상자·표와 새 섹션
-    for text in ("오늘 시장 한눈에", "<table", "코스피", "한국 증시 체크포인트", "마치며", "키워드: 미국증시"):
+    for text in ("오늘 시장 한눈에", "<table", "코스피", "국내 증시 체크포인트", "마치며", "키워드: 미국증시"):
         assert text in html, text
     assert "최근에 올라온 글" not in html
     assert html.index("마치며") < html.index("※ 이 글은") < html.index("키워드:")
