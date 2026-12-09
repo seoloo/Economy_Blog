@@ -45,6 +45,9 @@ def load_answers() -> dict:
         return {}
     if not raw.startswith("{"):
         raw = Path(raw).read_text(encoding="utf-8")
+    if "�" in raw:
+        # 윈도우 콘솔(cp949)로 출력한 파일을 넘기면 한글이 깨진 채로 메일까지 간다 (2026-12-09)
+        raise ValueError("답 JSON 의 한글이 깨져 있습니다. UTF-8 로 저장했는지 확인하세요 (ensure_ascii=True 권장).")
     return json.loads(raw)
 
 
