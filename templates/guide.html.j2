@@ -1,6 +1,7 @@
 {#- 경제 공부 글 (네이버 블로그 붙여넣기용 naver.html).
-    흐름: 인사 도입 → 제목 큰 소제목 + 대표 이미지 → 질문형 소제목(문단 + 간단한 표) → 첫 소제목 뒤 지금 수치(표·차트)
-          → 흔히 하는 오해 → 마치며 → 면책 문구 → 키워드 줄
+    흐름: 인사 도입 → 제목 큰 소제목 + 대표 이미지 → 질문형 소제목(문단 + 간단한 표 + 그 소제목에 둔 차트·개념도)
+          → 첫 소제목 뒤 지금 수치(표·나머지 차트) → 흔히 하는 오해 → 마치며 → 면책 문구 → 키워드 줄
+    차트 자리는 render/html.py 의 place_guide_charts 가 정한다.
     공통 부품(간격·라벨·표·상자)은 _blog.html.j2 에 있다. -#}
 {%- from "_blog.html.j2" import ACCENT, SOFT, MUTED, sty, gap, p, h2, h3, chart_block, simple_table, paragraphs, page_open, wrap_up, footer with context -%}
 
@@ -43,6 +44,10 @@
 {{ gap() }}
 {{ simple_table(sec.table.columns, sec.table.rows) }}
 {%- endif %}
+{%- for chart in section_charts[loop.index0] %}
+{{ chart_block(chart) }}
+{{ gap() }}
+{%- endfor %}
 {%- if loop.first and (now_rows or body_charts) %}
 
 {{ h3("지금 수치로 보면?") }}

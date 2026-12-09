@@ -8,7 +8,9 @@ from zoneinfo import ZoneInfo
 
 from econblog.charts import build_charts
 from econblog.charts.cover import fixed_thumbnail, guide_cover
+from econblog.charts.diagram import draw_diagrams
 from econblog.charts.publish import publish_charts
+from econblog.charts.study import guide_specs
 from econblog.classify import classify_and_select
 from econblog.collect import collect_all
 from econblog.config import Settings
@@ -180,9 +182,8 @@ def _prepare_guide(settings, topic, run_date, offline, out_dir, chart_dir):
                               lookback_days=settings.guide.lookback_days)
     log.info("시장 데이터 %d개 (실패 %d개)", len(snapshot.series), len(snapshot.errors))
 
-    # 2. 차트: 대표 이미지(경제 공부 고정 썸네일, 없으면 키워드 카드) + 주제별 장기 차트
-    #    (파일 이름이 시황 차트와 겹치지 않게 주제 아이디를 붙인다)
-    specs = [c.model_copy(update={"key": f"{topic.id}_{c.key}"}) for c in topic.charts]
+    # 2. 차트: 대표 이미지(경제 공부 고정 썸네일, 없으면 키워드 카드) + 자동 차트·주제별 차트 (charts/study.py)
+    specs = guide_specs(settings, topic)
     cover = fixed_thumbnail(settings, "guide", chart_dir) or guide_cover(
         settings, topic.keyword, topic.subtitle, chart_dir / f"{topic.id}_cover.png")
     charts = [cover]
@@ -201,6 +202,11 @@ def _finish_guide(settings, topic, run_date, offline, out_dir, ctx, snapshot, ch
     content, write_warnings = write_guide(settings, ctx, offline=offline)
     content = polish(settings, content, offline=offline)
     warnings = write_warnings + warnings
+
+    # 개념도: 글쓴이가 소제목에 적은 원인 → 결과 상자를 그려 올린다
+    diagrams = draw_diagrams(settings, topic.id, content, out_dir / "charts")
+    warnings += publish_charts(settings, diagrams, run_date, offline=offline)
+    charts = charts + diagrams
 
     # 4. 말투 검사 (참고 기사가 없으므로 원문 복사 검사는 하지 않는다)
     warnings += find_ai_phrases(content, settings.guard.ai_phrases)

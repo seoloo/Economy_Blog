@@ -26,6 +26,9 @@ def post_texts(content: PostContent | GuidePost) -> list[str]:
             texts += [sec.heading, *sec.paragraphs]
             if sec.table:
                 texts += [cell for row in sec.table.rows for cell in row]
+            if sec.diagram:
+                d = sec.diagram
+                texts += [d.title, d.subtitle, *(t for box in (*d.chain, *d.branches) for t in (box.label, box.note))]
         for m in content.myths:
             texts += [m.myth, m.fact]
         return [t for t in texts if t]

@@ -13,8 +13,9 @@ from typing import NamedTuple
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup, escape
 
+from econblog.charts.diagram import diagram_key
 from econblog.config import Settings
-from econblog.models import Article, Draft, GuideDraft, RenderedPost
+from econblog.models import PROVIDER_NAMES, Article, Chart, Draft, GuideDraft, RenderedPost
 from econblog.render.quotes import build_table
 
 
@@ -97,14 +98,38 @@ def render_post(settings: Settings, draft: Draft, out_dir: Path) -> RenderedPost
 def render_guide(settings: Settings, draft: GuideDraft, out_dir: Path) -> RenderedPost:
     """경제 공부 글. 공통 부품은 시황 글과 같다 (templates/_blog.html.j2)."""
     template = _env(settings).get_template("guide.html.j2")
-    body_charts = [ch for ch in draft.charts if ch.position != "cover"]
-    sources = sorted({ch.source_note.removeprefix("자료: ") for ch in body_charts if ch.source_note})
+    section_charts, now_charts = place_guide_charts(draft)
+    specs = {s.key: s for s in settings.series}
+    sources = sorted({PROVIDER_NAMES.get(specs[k].provider, specs[k].provider)
+                      for k in draft.topic.series if k in specs})
     common = dict(
         draft=draft,
         c=draft.content,
         cover=next((ch for ch in draft.charts if ch.position == "cover"), None),
-        body_charts=body_charts,
+        section_charts=section_charts,
+        body_charts=now_charts,
         now_rows=draft.now_rows,
         source_note="자료: " + ", ".join(sources) if sources else "자료: Yahoo Finance, FRED, 한국은행 ECOS",
     )
     return _render(template, draft, out_dir, common)
+
+
+def place_guide_charts(draft: GuideDraft) -> tuple[list[list[Chart]], list[Chart]]:
+    """차트 자리: 글쓴이가 sections[].charts 에 키를 적은 차트와 그 소제목의 개념도는 그 소제목 끝,
+    나머지는 「지금 수치」 표 아래. 키는 주제 아이디를 붙인 이름과 뗀 이름 모두 받는다."""
+    prefix = f"{draft.topic.id}_"
+    body = [ch for ch in draft.charts if ch.position != "cover"]
+    by_key = {k: ch for ch in body for k in (ch.key, ch.key.removeprefix(prefix))}
+    diagrams = {ch.key for ch in body if ch.key.startswith(prefix + "diagram")}
+    used: set[str] = set()
+    placed = []
+    for i, sec in enumerate(draft.content.sections, 1):
+        here = []
+        for key in [*sec.charts, diagram_key(draft.topic.id, i)]:
+            ch = by_key.get(key)
+            if ch is not None and ch.key not in used:
+                here.append(ch)
+                used.add(ch.key)
+        placed.append(here)
+    rest = [ch for ch in body if ch.key not in used and ch.key not in diagrams]
+    return placed, rest

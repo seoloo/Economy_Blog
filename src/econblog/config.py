@@ -74,6 +74,8 @@ class GuideSettings(BaseModel):
     start_date: date | None = None
     start_index: int = 0
     lookback_days: int = 1900   # 장기 차트용 데이터 기간 (약 5년)
+    # 모든 주제에 자동으로 넣는 차트 (charts/study.py). range: 5년 범위 위치, indexed: 1년 비교선, quadrant: 1년 변화율 사분면
+    auto_charts: list[str] = Field(default_factory=lambda: ["range", "indexed", "quadrant"])
 
 
 class GuardSettings(BaseModel):

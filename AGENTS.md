@@ -82,6 +82,7 @@ tests/
 - **글 HTML**은 `templates/_blog.html.j2`의 공통 부품만 쓴다. 스마트에디터에 붙여넣으면 여백(margin)이 사라지므로 문단 간격은 빈 문단(`gap`)으로 만들고, 표는 `thead/th` 없이 tbody 첫 줄을 머리줄로 쓴다.
 - **대표 이미지(썸네일)**는 카테고리별 고정 그림(`assets/brand/thumb_*.jpg`)을 쓴다. 새 카테고리나 그림 교체는 `assets/brand/make_thumbnails.py`로 만들고, 글 종류와의 연결은 `settings.yaml`의 `thumbnails`에 둔다.
 - **새 차트**는 `charts/`에 ChartBuilder를 만들고 `charts/__init__.py`의 레지스트리에 등록한 뒤 `settings.yaml`에서 켠다.
+- **경제 공부 글 그림**: 모든 주제에 자동으로 들어가는 차트(범위 위치·비교선·사분면)는 `settings.yaml`의 `guide.auto_charts`, 구성 비중처럼 고정 숫자 차트는 `guides.yaml` 주제의 `charts`(`share_bar`)에 둔다. 개념도는 글 JSON의 `sections[].diagram`을 `charts/diagram.py`가 그리고, 차트를 어느 소제목 아래 둘지는 `sections[].charts`로 정한다.
 - **새 발송 방식**(예: 슬랙)은 `deliver/`에 Deliverer를 추가한다.
 - 단계 간 데이터는 반드시 `models.py`의 데이터 클래스로 주고받는다. dict를 그대로 넘기지 않는다.
 - 외부 API 키가 없으면 각 단계는 **오프라인 대체 구현으로 동작**해야 한다. 예: Laya가 없으면 키워드 분류기, 메일 설정이 없으면 로컬 파일 저장. 그래야 테스트와 dry run이 가능하다.

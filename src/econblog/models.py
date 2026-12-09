@@ -156,6 +156,9 @@ class ChartSpec(BaseModel):
     days: int = 90
     note: str = ""
     position: Literal["cover", "lead", "body"] = "body"  # 본문 위치: 맨 위 대표 이미지 / 요약 상자 아래 / 차트 섹션
+    # 시장 데이터가 아닌 고정 숫자 차트(share_bar)만 쓴다: 항목 → 값(%), 출처 (예: 달러인덱스 구성 통화 비중)
+    values: dict[str, float] = Field(default_factory=dict)
+    source: str = ""
 
 
 class Chart(BaseModel):
@@ -229,10 +232,26 @@ class GuideTable(BaseModel):
     rows: list[list[str]] = Field(description="2~5줄. 줄마다 columns 개수만큼 짧은 칸 (칸마다 25자 안팎).")
 
 
+class DiagramBox(BaseModel):
+    label: str = Field(description="상자 큰 글씨. 12자 안팎 (예: \"미국 금리 상승\").")
+    note: str = Field(default="", description="상자 작은 글씨. 16자 안팎 (예: \"달러 빚 갚기가 무거워짐\"). 없으면 빈 문자열.")
+
+
+class GuideDiagram(BaseModel):
+    """글에서 말로 설명한 원인 → 결과 흐름을 상자와 화살표 그림으로 그린다 (그림은 코드가 그린다)."""
+
+    title: str = Field(description="그림 제목 20자 안팎 (예: \"달러 강세가 퍼지는 길\").")
+    subtitle: str = Field(default="", description="그림 아래 줄. 늘 그렇지는 않다는 단서를 짧게 (예: \"흔히 생기는 일 (늘 이렇게 되는 것은 아님)\").")
+    chain: list[DiagramBox] = Field(description="왼쪽에서 오른쪽으로 이어지는 원인 → 결과 상자 2~4개. 마지막 상자가 강조된다.")
+    branches: list[DiagramBox] = Field(default_factory=list, description="chain 마지막 상자에서 갈라지는 결과 0~3개.")
+
+
 class GuideSection(BaseModel):
     heading: str = Field(description="소제목. 독자가 검색창에 칠 법한 질문형 (예: \"~란?\", \"~하면 어떻게 될까?\").")
     paragraphs: list[str] = Field(description="문단 2~4개. 문단마다 1~3문장.")
     table: GuideTable | None = Field(default=None, description="이 소제목 내용을 정리하는 간단한 표. 표가 어울리지 않으면 null.")
+    charts: list[str] = Field(default_factory=list, description="이 소제목 끝(표 아래)에 넣을 자동 차트 키. 프롬프트의 「본문에 자동으로 들어가는 요소」에 있는 키만 쓴다. 없으면 [].")
+    diagram: GuideDiagram | None = Field(default=None, description="이 소제목에서 말로 설명한 원인 → 결과 흐름 그림. 글 전체에서 1개, 어울리지 않으면 null.")
 
 
 class GuideMyth(BaseModel):
@@ -243,7 +262,7 @@ class GuideMyth(BaseModel):
 class GuidePost(BaseModel):
     """경제 공부 글 본문. 필드 순서가 곧 LLM 이 쓰는 순서다.
 
-    흐름: 인사 도입 → 질문형 소제목(문단 + 간단한 표) → 지금 수치 → 흔히 하는 오해 → 마치며 → 키워드 줄
+    흐름: 인사 도입 → 질문형 소제목(문단 + 간단한 표 + 차트·개념도) → 지금 수치 → 흔히 하는 오해 → 마치며 → 키워드 줄
     """
 
     title: str = Field(description="'키워드 정리｜질문형 부제' 형식 (40자 안팎).")

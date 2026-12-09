@@ -84,6 +84,9 @@ guide:
   start_date: 2026-11-11    # 이 날짜부터 실행일을 센다
   start_index: 5            # 수동으로 먼저 만든 편수만큼 올린다 (11/8 앞 5편 미리 작성)
   lookback_days: 1900       # 장기 차트용 데이터 기간 (약 5년)
+  # 모든 주제에 자동으로 넣는 차트. range: 지금 수치가 5년 범위 어디쯤인지 / indexed: 시리즈 둘 이상을 1년 전 = 100 으로 맞춘 비교선
+  # (금리처럼 % 단위는 빼고) / quadrant: 앞의 두 시리즈 1년 변화율을 매달 점으로. 개념도는 글쓴이가 sections[].diagram 으로 넣는다
+  auto_charts: [range, indexed, quadrant]
 
 # 차트 PNG 를 공개 레포에 올려 naver.html 에 이미지 주소를 바로 넣는다 (붙여넣기 한 번으로 그림까지 들어간다).
 # CHARTS_REPO_TOKEN 이 없으면 올리지 않고, 본문에 [사진] 안내 줄이 들어간다 (메일에서는 그 자리에 그림을 넣어 보여 준다).

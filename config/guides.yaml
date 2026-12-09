@@ -95,6 +95,13 @@ guides:
     series: [dxy, usdkrw]
     charts:
       - {key: dxy, type: line, title: 달러인덱스 (최근 5년), series: [dxy], days: 1825}
+      - key: weights
+        type: share_bar
+        title: 달러인덱스 안의 통화 비중
+        note: 유로 하나가 절반이 넘고, 원화는 들어 있지 않습니다
+        source: ICE (미국 달러인덱스 산출 기준, 1999년부터 같은 비중)
+        series: []
+        values: {유로: 57.6, 일본 엔: 13.6, 영국 파운드: 11.9, 캐나다 달러: 9.1, 스웨덴 크로나: 4.2, 스위스 프랑: 3.6}
 
   - id: kr_base_rate
     keyword: 한국은행 기준금리

@@ -16,6 +16,11 @@ BUILDERS: dict[str, str] = {
     "line": "econblog.charts.builders:LineChart",
     "spread": "econblog.charts.builders:SpreadChart",
     "cover": "econblog.charts.cover:CoverChart",
+    # 경제 공부 글 (charts/study.py)
+    "range": "econblog.charts.study:RangeChart",
+    "indexed": "econblog.charts.study:IndexedChart",
+    "quadrant": "econblog.charts.study:QuadrantChart",
+    "share_bar": "econblog.charts.study:ShareBarChart",
 }
 
 
