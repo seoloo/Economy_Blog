@@ -252,7 +252,7 @@ class GuidePost(BaseModel):
     sections: list[GuideSection] = Field(description="본문 소제목 4~6개. 첫 소제목은 뜻을 설명하는 \"~란?\".")
     now_comment: str = Field(description="'지금 수치' 데이터를 근거로 현재 상황을 해석하는 2~3문장.")
     myths: list[GuideMyth] = Field(description="흔히 하는 오해 3~4개.")
-    closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 2~3문장. 요약을 되풀이하지 않고, 필자가 이 지표를 실제로 어떻게 보는지 평범하게 쓴다. 교훈 공식 문장은 쓰지 않는다.")
+    closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 2~3문장. 요약·교훈·방법 안내로 끝내지 않고, 지금 수치에서 느낀 점이나 모르는 점 한 문장과 다음 주제 예고로 끝낸다.")
     tags: list[str] = Field(description="네이버 블로그 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
     keywords: list[str] = Field(description="글 맨 끝 키워드 줄에 넣을 검색어 5~8개 (띄어쓰기 가능).")
 

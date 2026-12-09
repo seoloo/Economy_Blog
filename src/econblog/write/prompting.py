@@ -91,6 +91,9 @@ def guide_system_prompt(settings: Settings) -> str:
 
 
 def guide_user_prompt(settings: Settings, ctx) -> str:
+    ids = [t.id for t in settings.guides]
+    i = ids.index(ctx.topic.id) if ctx.topic.id in ids else -1
+    next_topic = settings.guides[i + 1] if 0 <= i < len(ids) - 1 else None
     return _env(settings).get_template("guide.md.j2").render(
-        date=ctx.date, topic=ctx.topic, rows=guide_rows(ctx), charts=ctx.charts,
+        date=ctx.date, topic=ctx.topic, rows=guide_rows(ctx), charts=ctx.charts, next_topic=next_topic,
     )
