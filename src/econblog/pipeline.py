@@ -53,7 +53,8 @@ def run(
         thumb = fixed_thumbnail(settings, "daily", out_dir / "charts")
         ctx, selected, snapshot = context, context.articles, context.snapshot
         charts = ([thumb] if thumb else []) + context.charts
-        publish_warnings: list[str] = []
+        # 본문 차트는 prepare 가 올린 주소가 context 에 있지만, 썸네일은 여기서 새로 만들었으니 다시 올려 주소를 채운다
+        publish_warnings = publish_charts(settings, [thumb] if thumb else [], run_date, offline=offline)
     else:
         ctx, selected, snapshot, charts, publish_warnings = _prepare(settings, run_date, offline, out_dir)
         if prepare:
@@ -163,6 +164,7 @@ def run_guide(
         cover = fixed_thumbnail(settings, "guide", chart_dir) or guide_cover(
             settings, topic.keyword, topic.subtitle, chart_dir / f"{topic.id}_cover.png")
         charts = [cover] + context.charts
+        warnings = publish_charts(settings, [cover], run_date, offline=offline)
     else:
         ctx, snapshot, charts, warnings = _prepare_guide(settings, topic, run_date, offline, out_dir, chart_dir)
         if prepare:
