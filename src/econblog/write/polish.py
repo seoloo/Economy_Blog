@@ -17,13 +17,14 @@ from econblog.config import Settings
 from econblog.guard.copyright import post_texts
 from econblog.guard.style import over_limit
 from econblog.models import GuidePost, PostContent, SentenceFix, StyleFixes
-from econblog.write.naver import NUM
 
 log = logging.getLogger(__name__)
 T = TypeVar("T", PostContent, GuidePost)
 
 # 문장 끝: 마침표·물음표·느낌표 뒤 공백. 소수점(4.39%) 뒤에는 공백이 없어서 문장 끝으로 보지 않는다.
 SENTENCE_END = re.compile(r"(?<=[.?!])\s+")
+# 글 속 숫자. "1위", "두 번째"처럼 순서를 나타내는 숫자는 데이터가 아니라서 비교하지 않는다
+NUM = re.compile(r"\d[\d,]*(?:\.\d+)?(?!\d|[,.]\d|\s*(?:위|번째))")
 
 
 @dataclass

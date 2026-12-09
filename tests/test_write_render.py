@@ -56,36 +56,37 @@ def test_copyright_guard_flags_copied_sentence():
 def test_dry_run_end_to_end(settings):
     post = run(settings, run_date=date(2026, 11, 6), offline=True, deliver_methods=["local"])
     out = post.output_dir
-    for name in ("post.html", "preview.html", "naver.html", "meta.json"):
+    for name in ("naver.html", "meta.json"):
         assert (out / name).exists()
-    html = (out / "post.html").read_text(encoding="utf-8")
-    preview = (out / "preview.html").read_text(encoding="utf-8")
-    assert "[이미지 삽입]" in html and "<img" not in html
-    assert '<img src="charts/index_change.png"' in preview and '<img src="charts/thumb_market.jpg"' in preview
-    assert html.index("[이미지 삽입] thumb_market.jpg") < html.index("오늘 시장 한눈에")  # 시황 썸네일이 맨 위
+    assert not (out / "post.html").exists() and not (out / "preview.html").exists()
+    html = (out / "naver.html").read_text(encoding="utf-8")
+    assert "[사진] index_change.png" in html and "<img" not in html   # 공개 주소가 없으면 그림 대신 안내 줄
+    assert html.index("[사진] thumb_market.jpg") < html.index("오늘 시장 한눈에")  # 시황 썸네일이 맨 위
     assert not (out / "charts" / "cover.png").exists()  # 고정 썸네일이 있으면 데이터 표지는 그리지 않는다
-    assert "투자를 권유하지" in html or "권유하지 않습니다" in html
-    assert "발행 전 확인" in preview and "발행 전 확인" not in html
-    # 제목·태그를 따로 복사할 수 있는 칸 (메일·미리보기에만)
-    tags = ", ".join(post.draft.content.tags)
-    assert f">{tags}</div>" in preview and "복사해서 붙여넣기" not in html
+    assert "권유하지 않습니다" in html
+    assert "<h1" not in html and "네이버 블로그 초안" not in html   # 붙여넣을 본문만 (제목은 제목 칸에)
     # 데이터로 만든 요약 상자·표와 새 섹션
-    for text in ("오늘 시장 한눈에", "<table", "코스피", "한국 증시 체크포인트", "마치며", "■ 최근에 올라온 글",
-                 "키워드: 미국증시"):
+    for text in ("오늘 시장 한눈에", "<table", "코스피", "한국 증시 체크포인트", "마치며", "키워드: 미국증시"):
         assert text in html, text
-    assert html.index("마치며") < html.index("※ 이 글은") < html.index("■ 최근에 올라온 글") < html.index("키워드:")
+    assert "최근에 올라온 글" not in html
+    assert html.index("마치며") < html.index("※ 이 글은") < html.index("키워드:")
     assert html.index("오늘 시장 한눈에") < html.index("해외 시장") < html.index("국내 시장")
+    assert "<th" not in html and "<thead" not in html
     assert post.draft.content.title.startswith("[템플릿 초안] ")
     assert post.draft.content.title.endswith(" | 11월 6일(금) 미국증시·코스피 시황")
 
+    # 메일 한 통: 안내 상자(제목·태그 복사 칸, 발행 순서) + 붙여넣을 글, [사진] 줄은 메일 안 그림으로
     msg = build_message(post, "me@example.com", "me@example.com")
-    html_body = next(p.get_content() for p in msg.walk() if p.get_content_type() == "text/html" and not p.get_filename())
-    assert 'src="cid:index_change"' in html_body
-    attachments = {p.get_filename() for p in msg.iter_attachments()}
-    assert {"post.html", "naver.html", "index_change.png"} <= attachments
-    naver = (out / "naver.html").read_text(encoding="utf-8")
-    assert "[사진] index_change.png" in naver and "발행 전 확인" not in naver and "<img" not in naver
+    assert msg["Subject"].startswith("[네이버 블로그 초안] ")
+    body = next(p.get_content() for p in msg.walk() if p.get_content_type() == "text/html" and not p.get_filename())
+    tags = ", ".join(post.draft.content.tags)
+    assert "네이버 블로그 초안" in body and f">{tags}</div>" in body
+    assert body.index("네이버 블로그 초안") < body.index("오늘 시장 한눈에")
+    assert 'src="cid:index_change"' in body and "[사진] index_change.png" not in body
     assert any(p.get("Content-ID") == "<index_change>" for p in msg.walk())
+    attachments = {p.get_filename() for p in msg.iter_attachments()}
+    assert {"naver.html", "index_change.png", "thumb_market.jpg"} <= attachments
+    assert "post.html" not in attachments
 
 
 def test_rich_text_escapes_html_and_bolds_marked_phrase():
@@ -104,7 +105,7 @@ def test_ai_phrase_guard_counts_over_limit():
 
 
 def test_published_charts_use_public_url(settings, monkeypatch):
-    """공개 레포에 올린 차트는 post.html·메일 모두 공개 주소를 쓴다 (붙여넣기 한 번으로 이미지까지)."""
+    """공개 레포에 올린 차트는 naver.html·메일 모두 공개 주소를 쓴다 (붙여넣기 한 번으로 이미지까지)."""
     from econblog.charts import publish
 
     calls = []
@@ -200,8 +201,8 @@ def test_fixed_thumbnail_uploads_once_to_shared(settings, monkeypatch):
 def test_without_thumbnail_each_post_draws_its_own_cover(settings):
     settings.thumbnails = {}
     post = run(settings, run_date=date(2026, 11, 6), offline=True, deliver_methods=["local"])
-    html = (post.output_dir / "post.html").read_text(encoding="utf-8")
-    assert html.index("[이미지 삽입] cover.png") < html.index("오늘 시장 한눈에")
+    html = (post.output_dir / "naver.html").read_text(encoding="utf-8")
+    assert html.index("[사진] cover.png") < html.index("오늘 시장 한눈에")
     assert not (post.output_dir / "charts" / "thumb_market.jpg").exists()
 
 
@@ -215,14 +216,11 @@ def test_google_news_reference_shows_real_publisher():
     assert ref_link(b)[1:] == (b.title, b.source_name)
 
 
-def test_tistory_html_uses_only_styles_the_editor_keeps(settings):
-    """티스토리 기본 편집기는 margin·padding·border·font-size 등을 지우고 thead/th 를 글자로 풀어 버린다."""
-    import re
+def test_published_chart_is_an_image_in_the_post(settings):
+    """공개 주소가 있는 차트는 [사진] 안내 줄 대신 그 주소의 그림으로 들어간다."""
+    from econblog.render.html import render_post
 
     post = run(settings, run_date=date(2026, 11, 6), offline=True, deliver_methods=[])
-    assert "<th" not in post.html and "<thead" not in post.html
-    kept = {"color", "background-color", "text-align", "border-collapse", "width", "list-style-type"}
-    used = {prop.strip() for style in re.findall(r'(?<![-\w])style="([^"]*)"', post.html)
-            for prop in (d.split(":")[0] for d in style.split(";")) if prop.strip()}
-    assert used <= kept, used - kept
-    assert 'blockquote data-ke-style="style3"' in post.html  # 오늘 시장 한눈에 상자
+    charts = [c.model_copy(update={"url": f"https://example.com/{c.path.name}"}) for c in post.draft.charts]
+    again = render_post(settings, post.draft.model_copy(update={"charts": charts}), post.output_dir)
+    assert '<img src="https://example.com/index_change.png"' in again.html and "[사진]" not in again.html

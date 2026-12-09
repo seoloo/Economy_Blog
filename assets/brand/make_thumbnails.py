@@ -3,7 +3,7 @@
     python assets/brand/make_thumbnails.py
 
 캐릭터 그림(character.png)은 그대로 두고, 아래쪽에 카테고리 색 그라데이션과 큰 제목을 얹는다.
-결과는 1200x900 JPEG 이며, 티스토리 목록처럼 정사각형으로 잘려도 제목이 가운데에 남는다.
+결과는 1200x900 JPEG 이며, 블로그 목록처럼 정사각형으로 잘려도 제목이 가운데에 남는다.
 
 - thumb_market.jpg   : 시황 (시황 글에 자동으로 들어감)
 - thumb_study.jpg    : 경제 공부 (경제 공부 글에 자동으로 들어감)

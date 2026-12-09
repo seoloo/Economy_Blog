@@ -1,0 +1,137 @@
+{#- 네이버 블로그 본문 공통 부품. post.html.j2(시황)와 guide.html.j2(경제 공부)가 함께 쓴다.
+
+    결과(naver.html)는 브라우저로 열어 전체 복사해 네이버 스마트에디터에 붙여넣는다. 메일 본문도 이 HTML 이다.
+    - 붙여넣으면 여백(margin)이 사라지므로 문단 사이 간격은 빈 문단으로 만든다.
+    - 표는 thead/th 없이 tbody 의 첫 줄을 머리줄로 쓴다.
+    - 이미지는 공개 주소에 올린 그림을 그대로 넣는다. 올리지 못했을 때만 [사진] 안내 줄을 넣는다
+      (메일에서는 그 줄을 메일 안에 넣은 그림으로 바꿔 보여 준다, deliver/email.py). -#}
+{%- set ACCENT = "#13294b" -%}
+{%- set SOFT = "#f4f6fa" -%}
+{%- set MUTED = "#7d8593" -%}
+{%- set ns = namespace(n=0) -%}
+
+{%- macro sty(v="") -%}
+{%- if v %} style="{{ v }}"{% endif -%}
+{%- endmacro -%}
+
+{#- 빈 문단. 붙여넣은 본문은 문단 간격이 0 이라 빈 줄로 간격을 만든다. -#}
+{%- macro gap(n=1) -%}
+{%- for _ in range(n) %}
+<p data-ke-size="size16">&nbsp;</p>{% endfor -%}
+{%- endmacro -%}
+
+{%- macro p(text, size="size16", style="") -%}
+<p data-ke-size="{{ size }}"{{ sty("margin:0 0 12px;line-height:1.8;" ~ style) }}>{{ text }}</p>
+{%- endmacro -%}
+
+{%- macro h2(title, num=True) -%}
+{%- if num %}{% set ns.n = ns.n + 1 %}{% endif -%}
+{{ gap(2) }}
+<h2 data-ke-size="size26"{{ sty("color:" ~ ACCENT ~ ";font-size:22px;margin:40px 0 14px;padding-bottom:8px;border-bottom:2px solid " ~ ACCENT ~ ";") }}>{% if num %}{{ ns.n }}. {% endif %}{{ title }}</h2>
+{{ gap() }}
+{%- endmacro -%}
+
+{#- 질문형 소제목 (경제 공부 글의 본문 소제목, '마치며' 등) -#}
+{%- macro h3(title) -%}
+{{ gap(2) }}
+<h3 data-ke-size="size23"{{ sty("color:" ~ ACCENT ~ ";font-size:19px;margin:32px 0 10px;line-height:1.5;") }}>{{ title }}</h3>
+{{ gap() }}
+{%- endmacro -%}
+
+{#- 라벨(이슈 번호·체크포인트 번호). 여백 대신 앞뒤 공백 문자(&nbsp;)를 쓴다. -#}
+{%- macro label(text) -%}
+<span style="background-color:{{ ACCENT }};color:#ffffff;"><b>&nbsp;{{ text }}&nbsp;</b></span>
+{%- endmacro -%}
+
+{%- macro chart_block(chart, caption=True) -%}
+<figure{{ sty("text-align:center;margin:20px 0;") }}>
+{%- if chart.url %}
+  <img src="{{ chart.url }}" alt="{{ chart.alt_text }}" style="max-width:100%;height:auto;">
+{%- else %}
+  <p data-ke-size="size14" style="background-color:#fff4d6;">[사진] {{ chart.path.name }} — 이 줄을 지우고 첨부한 이미지를 올리세요.</p>
+{%- endif %}
+{%- if caption %}
+  <figcaption{{ sty("font-size:13px;color:" ~ MUTED ~ ";margin-top:6px;") }}>{{ chart.title }} · {{ chart.source_note }}</figcaption>
+{%- endif %}
+</figure>
+{%- endmacro -%}
+
+{#- 표: 머리줄도 tbody 의 첫 줄로 둔다. -#}
+{%- macro quote_table(table) -%}
+{%- if table.rows %}
+{%- set td = "border:1px solid #dddddd;padding:8px;" %}
+{%- set head = "background-color:" ~ SOFT ~ ";color:" ~ ACCENT ~ ";" ~ td %}
+<table border="1" data-ke-align="alignLeft" style="border-collapse:collapse;width:100%;">
+  <tbody>
+    <tr>
+      <td{{ sty(head) }}><b>지표</b></td>
+      <td{{ sty(head ~ "text-align:right;") }}><b>수치</b></td>
+      <td{{ sty(head ~ "text-align:right;") }}><b>전일 대비</b></td>
+      <td{{ sty(head ~ "text-align:right;") }}><b>등락률</b></td>
+    </tr>
+{% for r in table.rows %}
+    <tr>
+      <td{{ sty(td) }}>{{ r.label }}</td>
+      <td{{ sty("text-align:right;" ~ td) }}><b>{{ r.value }}</b></td>
+      <td{{ sty("color:" ~ r.color ~ ";text-align:right;" ~ td) }}>{{ r.change }}</td>
+      <td{{ sty("color:" ~ r.color ~ ";text-align:right;" ~ td) }}>{{ r.change_pct }}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{{ p(table.note, "size14", "color:" ~ MUTED ~ ";font-size:13px;margin-top:4px;") }}
+{{ gap() }}
+{%- endif %}
+{%- endmacro -%}
+
+{#- 간단한 비교표: 첫 줄이 머리줄 (tbody 안) -#}
+{%- macro simple_table(columns, rows) -%}
+{%- set td = "border:1px solid #dddddd;padding:8px;" %}
+<table border="1" data-ke-align="alignLeft" style="border-collapse:collapse;width:100%;font-size:15px;">
+  <tbody>
+    <tr>
+{%- for col in columns %}
+      <td{{ sty("background-color:" ~ SOFT ~ ";color:" ~ ACCENT ~ ";" ~ td) }}><b>{{ col | plain }}</b></td>
+{%- endfor %}
+    </tr>
+{%- for row in rows %}
+    <tr>
+{%- for cell in row %}
+      <td{{ sty(td) }}>{% if loop.first %}<b>{{ cell | plain }}</b>{% else %}{{ cell | rich }}{% endif %}</td>
+{%- endfor %}
+    </tr>
+{%- endfor %}
+  </tbody>
+</table>
+{{ gap() }}
+{%- endmacro -%}
+
+{%- macro paragraphs(items) -%}
+{% for text in items %}{{ p(text | rich) }}{% if not loop.last %}{{ gap() }}{% endif %}
+{% endfor %}
+{%- endmacro -%}
+
+{#- 머리: 제목 없이 본문만 (제목은 네이버 제목 칸에 따로 넣는다) -#}
+{%- macro page_open(c) -%}
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ c.title | plain }}</title></head>
+<body style="max-width:760px;margin:0 auto;padding:16px;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-size:16px;line-height:1.8;color:#1b1f27;background:#ffffff;">
+{%- endmacro -%}
+
+{#- 마치며: 글을 맺는 문단. 시황 글은 번호 붙은 큰 소제목, 경제 공부 글은 질문형 소제목과 같은 크기 -#}
+{%- macro wrap_up(text, level="h2") -%}
+{% if level == "h2" %}{{ h2("마치며") }}{% else %}{{ h3("마치며") }}{% endif %}
+{{ p(text | rich) }}
+{{ gap() }}
+{%- endmacro -%}
+
+{#- 글 끝: 면책 문구 → 키워드 줄 -#}
+{%- macro footer(keywords) -%}
+{{ p("※ 이 글은 공개된 자료와 시장 데이터를 바탕으로 작성한 개인적인 정리이며, 특정 종목이나 자산의 매수·매도를 권유하지 않습니다. 투자 판단과 그 결과의 책임은 투자자 본인에게 있습니다. 차트와 표는 공개 데이터로 직접 작성했습니다.", "size14", "color:" ~ MUTED ~ ";font-size:12.5px;line-height:1.7;margin-top:24px;") }}
+{%- if keywords %}
+{{ gap() }}
+{{ p("키워드: " ~ (keywords | join(", ")), "size14", "color:" ~ MUTED ~ ";font-size:14px;") }}
+{%- endif %}
+</body></html>
+{%- endmacro -%}

@@ -77,8 +77,6 @@ post:
   glance: [sp500, nasdaq, kospi, kosdaq, usdkrw, us10y, wti, gold]   # 2열 카드라 짝수가 보기 좋다
   global_table: [sp500, nasdaq, dow, nikkei, us10y, us2y, dxy, wti, gold]
   korea_table: [kospi, kosdaq, usdkrw, kr3y, kr_base_rate]
-  blog_rss: https://seolu.tistory.com/rss   # 글 끝 '최근에 올라온 글' 3개 (티스토리판만; 네이버판에는 넣지 않음)
-  recent_posts: 3
 
 # 경제 공부 글 (config/guides.yaml 주제를 순서대로). 자동 실행일마다 다음 주제로 넘어간다.
 guide:
@@ -87,8 +85,8 @@ guide:
   start_index: 5            # 수동으로 먼저 만든 편수만큼 올린다 (11/8 앞 5편 미리 작성)
   lookback_days: 1900       # 장기 차트용 데이터 기간 (약 5년)
 
-# 차트 PNG 를 공개 레포에 올려 post.html 에 이미지 주소를 바로 넣는다 (붙여넣기 한 번으로 끝).
-# CHARTS_REPO_TOKEN 이 없으면 올리지 않고, 본문에 [이미지 삽입] 안내 상자가 들어간다.
+# 차트 PNG 를 공개 레포에 올려 naver.html 에 이미지 주소를 바로 넣는다 (붙여넣기 한 번으로 그림까지 들어간다).
+# CHARTS_REPO_TOKEN 이 없으면 올리지 않고, 본문에 [사진] 안내 줄이 들어간다 (메일에서는 그 자리에 그림을 넣어 보여 준다).
 publish:
   repo: seoloo/econblog-assets
   branch: main
@@ -140,59 +138,3 @@ guard:
 
 deliver:
   methods: [local, email]   # local: output/ 저장, email: 메일 발송 (설정 없으면 건너뜀)
-
-# 인스타 카드뉴스. 시황 글과 같은 실행에서 계정마다 카드 묶음을 만들어 메일로 보낸다.
-#  publish: true 로 바꾸면 토큰이 있는 계정에 바로 게시한다 (처음 1~2주는 false 로 두고 메일로 확인).
-#  slides 순서: cover 표지, board 숫자판, story 이슈(두 번), sectors 미국 업종, movers 미국 대형주,
-#               check 아시아·한국 체크, events 일정(없으면 빠짐), closing 오늘의 한 줄
-instagram:
-  enabled: true
-  publish: true        # 경고가 없는 날만 자동 게시 (경고가 있으면 메일로만 보내고 insta-edit/insta-post 로 올린다)
-  publish_weekdays: [1, 2, 3, 4, 5]   # 화~토(0=월). 정기 실행도 화~토. 월요일에 손으로 돌려도 게시하지 않는다
-  disclaimer: false    # true 면 캡션 끝·마지막 카드 아래에 "투자 권유 아님" 문구를 넣는다 (블로그 글에는 항상 들어감)
-  graph_version: v23.0
-  # 릴스: 그날 카드 내용으로 세로(9:16) 장면 6개(훅·숫자·이슈 2·다음에 볼 것·끝)를 그려 캐러셀과 같이 올린다. 릴스 탭에만 보이고 프로필 격자에는 안 쌓인다.
-  # 음악은 Pixabay 무료 음원(상업적 사용 가능, 출처 표기 의무 없음) 중 Content ID 에 등록되지 않은 곡만 날짜별로 돌려 쓴다.
-  # 음원 파일은 레포에 올리지 않고 실행할 때 내려받는다 (Pixabay 라이선스는 음원 파일 자체의 재배포를 막는다).
-  reels:
-    enabled: true
-    share_to_feed: false
-    music:
-      - {title: "Financial News", artist: "Kulakovka", page: "https://pixabay.com/music/adventure-financial-news-614884/", url: "https://cdn.pixabay.com/download/audio/2026/10/04/audio_731a75b21c.mp3?filename=kulakovka-financial-news-614884.mp3"}
-      - {title: "News", artist: "Monume", page: "https://pixabay.com/music/beats-news-603976/", url: "https://cdn.pixabay.com/download/audio/2026/09/15/audio_9345babe94.mp3?filename=monume-news-603976.mp3"}
-      - {title: "Business", artist: "Sub_Clair", page: "https://pixabay.com/music/corporate-business-571900/", url: "https://cdn.pixabay.com/download/audio/2026/07/22/audio_033eb15d5b.mp3?filename=sub_clair-business-571900.mp3"}
-      - {title: "Corporate Ambient", artist: "AtlasAudio", page: "https://pixabay.com/music/corporate-corporate-ambient-625699/", url: "https://cdn.pixabay.com/download/audio/2026/10/23/audio_f62c992948.mp3?filename=atlasaudio-corporate-ambient-625699.mp3"}
-      - {title: "Corporate Marimba Business Background", artist: "alex-morgan", page: "https://pixabay.com/music/corporate-corporate-marimba-business-background-563569/", url: "https://cdn.pixabay.com/download/audio/2026/07/13/audio_489c65770f.mp3?filename=alex-morgan-corporate-marimba-business-background-563569.mp3"}
-      - {title: "Cinematic Corporate", artist: "alex-morgan", page: "https://pixabay.com/music/corporate-cinematic-corporate-556231/", url: "https://cdn.pixabay.com/download/audio/2026/06/23/audio_506b25c5cd.mp3?filename=alex-morgan-cinematic-corporate-556231.mp3"}
-  # 카드에 쓰면 안 되는 모호한 표현. 나오면 [검토] 경고를 붙인다 (도시 이름으로 시장 부르기, 비유, 막연한 예측).
-  vague_phrases:
-    ko: ["서울은", "뉴욕은", "도쿄는", "월가는", "어디쯤", "온도차", "온도 차", "정반대의 하루", "웃었다", "울었다", "지켜볼 일", "일 겁니다"]
-    en: ["Seoul sold", "New York bought", "Wall Street shrugged", "far from settled", "somewhere in between", "remains to be seen", "only time will tell", "rages on"]
-  # 개인 의혹·소문처럼 사람이 사실을 확인해야 하는 표현. 나오면 [검토] 경고를 붙여 그날은 자동 게시하지 않는다.
-  sensitive_phrases:
-    ko: ["의혹", "스캔들", "불륜", "스파이", "간첩", "루머", "소문", "사생활", "혐의", "고발", "고소", "기소", "구속"]
-    en: ["allegation", "alleged", "scandal", "affair", "spy", "rumor", "rumour", "private life", "indicted", "lawsuit", "accused"]
-  accounts:
-    - key: kr
-      lang: ko
-      brand: 그냥모아
-      brand_dot: "."
-      token_env: INSTAGRAM_ACCESS_TOKEN
-      user_env: INSTAGRAM_USER_ID
-      slides: [cover, board, story, story, sectors, movers, events, closing]
-      chips: [kospi, nasdaq, usdkrw]
-      board: [kospi, kosdaq, sp500, nasdaq, dow, nikkei, usdkrw, us10y, wti, gold]
-      # 마지막 장(릴스 마지막 장도) 노란 띠. 2026-11-10 시안 2번으로 결정
-      blog_line: 오늘 시황 전체 정리는 블로그에 있어요
-      blog_line_tail: 프로필 링크 ↗
-    - key: en
-      lang: en
-      brand: 4PM RECAP
-      enabled: false   # 2026-11-13 소유자 결정: the4pmrecap 은 다른 레포에서 쓰므로 이 레포에서는 카드를 만들지도 올리지도 않는다
-      token_env: INSTAGRAM_EN_ACCESS_TOKEN
-      user_env: INSTAGRAM_EN_USER_ID
-      slides: [cover, board, sectors, movers, story, story, check, korea, events, closing]   # 인스타 캐러셀 최대 10장
-      chips: [sp500, nasdaq, dow]
-      board: [sp500, nasdaq, dow, rut, sox, vix, us10y, dxy, wti, btc]
-      check: [kospi, nikkei, st_hynix, st_samsung, usdkrw]
-      reels: false   # 2026-11-12 소유자 결정: 영어 계정에는 릴스(영상)를 올리지 않는다

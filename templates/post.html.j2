@@ -1,23 +1,23 @@
-{#- 시황 글. mode: "tistory" = 티스토리 HTML 모드에 붙여넣을 본문, "preview" = 메일/로컬 확인용, "naver" = 네이버 블로그 붙여넣기용
+{#- 시황 글 (네이버 블로그 붙여넣기용 naver.html).
     흐름: 대표 이미지 → 도입 → 오늘 시장 한눈에 → 1.해외(표) → 2.국내(표) → 3.체크포인트 → 4.차트 → 5.이슈 → 6.일정
-          → 7.마치며 → 참고 자료 → 면책 문구 → 최근에 올라온 글 → 키워드 줄
-    공통 부품(간격·라벨·표·상자)과 티스토리에서 남는 스타일 규칙은 _tistory.html.j2 에 있다. -#}
-{%- from "_tistory.html.j2" import ACCENT, SOFT, MUTED, sty, gap, p, h2, label, chart_block, quote_table, paragraphs, preview_open, naver_open, wrap_up, footer with context -%}
+          → 7.마치며 → 참고 자료 → 면책 문구 → 키워드 줄
+    공통 부품(간격·라벨·표·상자)은 _blog.html.j2 에 있다. -#}
+{%- from "_blog.html.j2" import ACCENT, SOFT, MUTED, sty, gap, p, h2, label, chart_block, quote_table, paragraphs, page_open, wrap_up, footer with context -%}
 
-{%- if mode == "preview" %}{{ preview_open(c, draft, ["대표 이미지를 맨 위 그림으로 지정하기", "수치와 사실을 다시 확인하고, 내 의견 한두 문장 덧붙이기"]) }}{% elif mode == "naver" %}{{ naver_open(c) }}{% endif %}
+{{ page_open(c) }}
 {% if cover %}{{ chart_block(cover, caption=False) }}{% endif %}
 {{ gap() }}
 {{ p(c.lead | rich) }}
 {{ gap() }}
 
-{#- 오늘 시장 한눈에: 티스토리 인용 상자(style3: 회색 테두리 상자) 안에 요약 한 줄 + 지표 줄 -#}
-<blockquote data-ke-style="style3"{{ sty("", "margin:20px 0;padding:18px 22px;background:#fcfcfc;border:1px solid #dddddd;") }}>
-{{ p("<b>오늘 시장 한눈에</b>" | safe, "size14", "color:" ~ ACCENT ~ ";", "font-size:13px;margin-bottom:4px;") }}
-{{ p(("<b>" | safe) ~ (c.summary_line | plain) ~ ("</b>" | safe), "size18", "", "font-size:18px;") }}
+{#- 오늘 시장 한눈에: 회색 테두리 상자 안에 요약 한 줄 + 지표 줄 -#}
+<blockquote data-ke-style="style3"{{ sty("margin:20px 0;padding:18px 22px;background:#fcfcfc;border:1px solid #dddddd;") }}>
+{{ p("<b>오늘 시장 한눈에</b>" | safe, "size14", "color:" ~ ACCENT ~ ";font-size:13px;margin-bottom:4px;") }}
+{{ p(("<b>" | safe) ~ (c.summary_line | plain) ~ ("</b>" | safe), "size18", "font-size:18px;") }}
 {%- if glance.rows %}
-<p data-ke-size="size16"{{ sty("", "margin:0 0 8px;line-height:1.9;") }}>
+<p data-ke-size="size16"{{ sty("margin:0 0 8px;line-height:1.9;") }}>
 {%- for r in glance.rows %}{% if not loop.first %}<br>{% endif %}· {{ r.label }} <b>{{ r.value }}</b> <span style="color:{{ r.color }};">{{ r.headline }}</span>{% endfor %}</p>
-{{ p(glance.note, "size14", "color:" ~ MUTED ~ ";", "font-size:13px;margin:0;") }}
+{{ p(glance.note, "size14", "color:" ~ MUTED ~ ";font-size:13px;margin:0;") }}
 {%- endif %}
 </blockquote>
 {{ gap() }}
@@ -48,18 +48,18 @@
 {{ h2("오늘의 주요 이슈") }}
 {% for issue in c.issues %}
 {%- if not loop.first %}{{ gap(2) }}{% endif %}
-<h3 data-ke-size="size23"{{ sty("", "font-size:19px;margin:28px 0 10px;line-height:1.5;") }}>{{ label("이슈 " ~ loop.index) }}&nbsp; {{ issue.title | plain }}</h3>
+<h3 data-ke-size="size23"{{ sty("font-size:19px;margin:28px 0 10px;line-height:1.5;") }}>{{ label("이슈 " ~ loop.index) }}&nbsp; {{ issue.title | plain }}</h3>
 {{ gap() }}
 {{ paragraphs(issue.paragraphs) }}
 {%- if issue.reference_urls %}
-<p data-ke-size="size14"{{ sty("color:" ~ MUTED ~ ";", "font-size:13px;margin:0 0 8px;") }}>참고:
+<p data-ke-size="size14"{{ sty("color:" ~ MUTED ~ ";font-size:13px;margin:0 0 8px;") }}>참고:
 {%- for url in issue.reference_urls %} <a href="{{ url }}" target="_blank" rel="noopener nofollow" style="color:{{ MUTED }};">{{ ref_names.get(url, "원문") }}</a>{% if not loop.last %},{% endif %}{% endfor %}</p>
 {%- endif %}
 {% endfor %}
 
 {%- if c.watch_points %}
 {{ h2("앞으로 확인할 일정·지표") }}
-<ul style="list-style-type:disc;{{ 'margin:8px 0 16px;padding-left:20px;line-height:1.8;' if mode == 'preview' }}" data-ke-list-type="disc">
+<ul style="list-style-type:disc;" data-ke-list-type="disc">
 {% for w in c.watch_points %}  <li>{{ w | rich }}</li>
 {% endfor %}</ul>
 {%- endif %}
@@ -67,9 +67,9 @@
 {{ wrap_up(c.closing) }}
 
 {%- if references %}
-<p data-ke-size="size14"{{ sty("color:" ~ MUTED ~ ";", "font-size:13px;line-height:1.8;margin:24px 0 16px;") }}><b>참고 자료</b>
+<p data-ke-size="size14"{{ sty("color:" ~ MUTED ~ ";font-size:13px;line-height:1.8;margin:24px 0 16px;") }}><b>참고 자료</b>
 {%- for r in references %}<br>· <a href="{{ r.url }}" target="_blank" rel="noopener nofollow" style="color:{{ MUTED }};">{{ r.title }}</a> · {{ r.source_name }}{% endfor %}</p>
 {{ gap() }}
 {%- endif %}
 
-{{ footer(c.keywords or c.tags, recent, "지난 시황 글 링크 2~3개를 넣거나, 넣을 글이 없으면 이 줄을 지우세요.") }}
+{{ footer(c.keywords or c.tags) }}

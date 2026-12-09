@@ -1,10 +1,10 @@
 """차트 PNG 를 공개 GitHub 레포에 올리고 이미지 주소를 Chart.url 에 채운다.
 
-티스토리 HTML 모드에 post.html 을 붙여넣을 때 이미지까지 한 번에 들어가려면 공개 주소가 필요하다.
+네이버 스마트에디터에 naver.html 을 붙여넣을 때 이미지까지 한 번에 들어가려면 공개 주소가 필요하다.
 메일 본문도 같은 주소를 써서, 메일 내용을 복사해 붙여넣어도 이미지가 깨지지 않는다.
 
 설정(settings.yaml publish)과 CHARTS_REPO_TOKEN(대상 레포 Contents 쓰기 권한)이 없으면
-아무것도 하지 않고, 본문에는 기존처럼 업로드 안내 상자가 들어간다.
+아무것도 하지 않고, 본문에는 [사진] 안내 줄이 들어간다.
 """
 
 from __future__ import annotations

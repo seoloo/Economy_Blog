@@ -1,8 +1,7 @@
-"""templates/post.html.j2 로 세 가지 HTML 을 만든다.
+"""Draft 를 네이버 블로그용 HTML(naver.html)로 만든다.
 
-- post.html:    티스토리 HTML 모드에 붙여넣는 본문. 차트 자리는 업로드 안내 상자로 표시.
-- preview.html: 로컬/메일 확인용. 발행 체크리스트와 차트 이미지를 함께 보여준다.
-- naver.html:   네이버 블로그용. 브라우저로 열어 전체 복사해 스마트에디터에 붙여넣는다 (이미지는 공개 주소의 그림, 없으면 [사진] 안내 줄).
+브라우저로 열어 전체 복사해 스마트에디터에 붙여넣는다. 메일 본문도 이 HTML 에 안내 상자를 얹은 것이다.
+이미지는 공개 주소에 올린 그림을 쓰고, 올리지 못했으면 [사진] 안내 줄을 넣는다.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 from markupsafe import Markup, escape
 
 from econblog.config import Settings
-from econblog.models import Article, Draft, GuideDraft, RecentPost, RenderedPost
+from econblog.models import Article, Draft, GuideDraft, RenderedPost
 from econblog.render.quotes import build_table
 
 
@@ -71,18 +70,12 @@ def _env(settings: Settings) -> Environment:
     return env
 
 
-def _render_all(template, draft: Draft | GuideDraft, out_dir: Path, common: dict) -> RenderedPost:
-    def one(mode: str) -> str:
-        # 네이버판은 다시 쓴 글(draft.naver)로 그린다. 없으면 티스토리판과 같은 글
-        ctx = {**common, "c": draft.naver or draft.content} if mode == "naver" else common
-        return template.render(mode=mode, **ctx).strip() + "\n"
-
-    return RenderedPost(draft=draft, html=one("tistory"), preview_html=one("preview"),
-                        naver_html=one("naver"), output_dir=out_dir)
+def _render(template, draft: Draft | GuideDraft, out_dir: Path, common: dict) -> RenderedPost:
+    html = template.render(**common).strip() + "\n"
+    return RenderedPost(draft=draft, html=html, output_dir=out_dir)
 
 
-def render_post(settings: Settings, draft: Draft, out_dir: Path,
-                recent: list[RecentPost] | None = None) -> RenderedPost:
+def render_post(settings: Settings, draft: Draft, out_dir: Path) -> RenderedPost:
     template = _env(settings).get_template("post.html.j2")
     references = _cited_references(draft)
     post = settings.post
@@ -97,14 +90,12 @@ def render_post(settings: Settings, draft: Draft, out_dir: Path,
         korea_table=build_table(draft.quotes, post.korea_table),
         references=references,
         ref_names={a.url: ref_link(a).source_name for a in draft.references},
-        recent=recent or [],
     )
-    return _render_all(template, draft, out_dir, common)
+    return _render(template, draft, out_dir, common)
 
 
-def render_guide(settings: Settings, draft: GuideDraft, out_dir: Path,
-                 recent: list[RecentPost] | None = None) -> RenderedPost:
-    """경제 공부 글. 공통 부품은 시황 글과 같다 (templates/_tistory.html.j2)."""
+def render_guide(settings: Settings, draft: GuideDraft, out_dir: Path) -> RenderedPost:
+    """경제 공부 글. 공통 부품은 시황 글과 같다 (templates/_blog.html.j2)."""
     template = _env(settings).get_template("guide.html.j2")
     body_charts = [ch for ch in draft.charts if ch.position != "cover"]
     sources = sorted({ch.source_note.removeprefix("자료: ") for ch in body_charts if ch.source_note})
@@ -115,6 +106,5 @@ def render_guide(settings: Settings, draft: GuideDraft, out_dir: Path,
         body_charts=body_charts,
         now_rows=draft.now_rows,
         source_note="자료: " + ", ".join(sources) if sources else "자료: Yahoo Finance, FRED, 한국은행 ECOS",
-        recent=recent or [],
     )
-    return _render_all(template, draft, out_dir, common)
+    return _render(template, draft, out_dir, common)

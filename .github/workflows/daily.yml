@@ -23,38 +23,27 @@ on:
         type: boolean
         default: false
       mode:
-        description: "run = 시황 글(+인스타 카드), cards = 인스타 카드만 메일로, guide = 경제 공부 글, classify = 수집·분류만 점검, insta-check = 인스타 토큰 점검, insta-edit = source_run 의 카드 문장을 고쳐 다시 찍기, insta-post = source_run 의 카드를 그대로 인스타에 게시(릴스 포함), insta-reel = source_run 의 카드로 릴스만 만들어 게시, insta-intro = source_run 의 카드를 예시로 계정 소개 게시물 만들기, naver-mail = source_run 초안의 네이버판을 메일로 다시 보내기, prepare·guide-prepare = 손으로 쓸 글의 재료(차트·context.json)만 만들기 (메일 없음). run·guide 에 source_run 과 answers 를 주면 그 재료에 손으로 쓴 글을 넣어 끝까지 돌린다"
+        description: "run = 시황 글, guide = 경제 공부 글, classify = 수집·분류만 점검, prepare·guide-prepare = 손으로 쓸 글의 재료(차트·context.json)만 만들기 (메일 없음). run·guide 에 source_run 과 answers 를 주면 그 재료에 손으로 쓴 글을 넣어 끝까지 돌린다"
         type: choice
-        options: [run, prepare, guide, guide-prepare, classify, insta-check, insta-edit, insta-post, insta-reel, insta-intro, naver-mail]
+        options: [run, prepare, guide, guide-prepare, classify]
         default: run
       topic:
         description: "guide 일 때 주제 아이디 (config/guides.yaml, 비우면 오늘 차례)"
         required: false
       source_run:
-        description: "insta-post 일 때 게시할 카드를 만든 실행 번호 (Actions 실행 주소 끝의 숫자)"
-        required: false
-      account:
-        description: "insta-edit·insta-post 일 때 계정 (kr, en)"
-        required: false
-        default: kr
-      edits:
-        description: 'insta-edit 일 때 고칠 문장 JSON: [["찾을 문장", "바꿀 문장"], ...]'
+        description: "run·guide 일 때 prepare 로 재료를 만든 실행 번호 (Actions 실행 주소 끝의 숫자)"
         required: false
       answers:
-        description: '손으로 쓴 글 JSON {"post": {...}, "naver": {...}, "cards-kr": {...}} 또는 {"guide": ..., "naver": ...} (write/hand.py)'
+        description: '손으로 쓴 글 JSON {"post": {...}} 또는 {"guide": {...}} (write/hand.py)'
         required: false
-      publish:
-        description: "run·cards 일 때 인스타에 바로 올리기 (끄면 카드만 만들어 메일로 보내고, 확인 후 insta-post 로 올린다)"
-        type: boolean
-        default: true
       test:
-        description: "run·cards 시험 실행: 인스타 게시도 공개 그림 올리기도 하지 않고 메일만 보낸다 (이미 올린 글의 차트가 바뀌지 않는다)"
+        description: "run 시험 실행: 공개 그림을 올리지 않고 메일만 보낸다 (이미 올린 글의 차트가 바뀌지 않는다)"
         type: boolean
         default: false
 
 permissions:
   contents: read
-  actions: read   # insta-post: 이전 실행의 카드(artifact) 내려받기
+  actions: read   # source_run: 이전 실행의 재료(artifact) 내려받기
 
 concurrency:
   group: daily-post
@@ -77,9 +66,8 @@ jobs:
           # 2026-11-18 우분투 저장소가 느려 update 에만 23분이 걸려 글 생성이 30분 제한에 걸렸다.
           # update 는 3분까지만 기다리고, 넘으면 러너에 있는 목록으로 설치한다.
           timeout 180 sudo apt-get update -qq || echo "apt-get update 가 늦어 건너뜀"
-          # 2026-11-20 에는 install 이 11분 넘게 멈췄다. 4분 안에 안 끝나면 GitHub 에서 폰트를,
-          # pip 로 ffmpeg 을 받는다 (reels.py 는 PATH 에 ffmpeg 이 없으면 imageio-ffmpeg 을 쓴다).
-          if ! timeout 240 sudo apt-get install -y -qq fonts-nanum fonts-noto-cjk fonts-noto-cjk-extra ffmpeg; then
+          # 2026-11-20 에는 install 이 11분 넘게 멈췄다. 4분 안에 안 끝나면 GitHub 에서 폰트를 받는다.
+          if ! timeout 240 sudo apt-get install -y -qq fonts-nanum fonts-noto-cjk fonts-noto-cjk-extra; then
             echo "apt-get install 이 늦어 GitHub 에서 폰트를 받음"
             mkdir -p ~/.local/share/fonts
             base=https://github.com/google/fonts/raw/main/ofl
@@ -87,24 +75,21 @@ jobs:
               curl -fsSL --retry 3 -o ~/.local/share/fonts/$(basename "$f" | sed 's/%5B/[/;s/%5D/]/') "$base/$f"
             done
             fc-cache -f
-            command -v ffmpeg || pip install -q imageio-ffmpeg
           fi
           rm -rf ~/.cache/matplotlib
 
       - name: 의존성 설치
         run: pip install -e .
 
-      # insta-intro 는 예시로 쓸 카드를 examples/ 에 받는다. output/ 에 받으면 소개 게시물과 섞여
-      # 나중에 insta-post 가 이미 올린 카드를 다시 올릴 수 있다.
-      # run·guide 도 source_run 을 주면 prepare 가 남긴 재료(context.json)를 받아 이어 간다
-      - name: 만들어 둔 카드·재료 받기 (insta-*, naver-mail, source_run 을 준 run·guide)
+      # run·guide 에 source_run 을 주면 prepare 가 남긴 재료(context.json)를 받아 이어 간다
+      - name: 만들어 둔 재료 받기 (source_run 을 준 run·guide)
         if: inputs.source_run != ''
         uses: actions/download-artifact@v4
         with:
           name: draft-${{ inputs.source_run }}
           run-id: ${{ inputs.source_run }}
           github-token: ${{ github.token }}
-          path: ${{ inputs.mode == 'insta-intro' && 'examples/' || 'output/' }}
+          path: output/
 
       - name: 초안 생성
         env:
@@ -118,12 +103,6 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
           CHARTS_REPO_TOKEN: ${{ secrets.CHARTS_REPO_TOKEN }}
-          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
-          INSTAGRAM_EN_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_EN_ACCESS_TOKEN }}
-          INSTAGRAM_EN_USER_ID: ${{ secrets.INSTAGRAM_EN_USER_ID }}
-          CARD_EDITS: ${{ inputs.edits }}
           HAND_ANSWERS: ${{ inputs.answers }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -141,33 +120,9 @@ jobs:
             python -m econblog -v classify
             exit 0
           fi
-          if [ "${{ inputs.mode }}" = "insta-check" ]; then
-            python -m econblog insta-check
-            exit $?
-          fi
-          if [ "${{ inputs.mode }}" = "insta-edit" ]; then
-            python -m econblog -v insta-edit --account "${{ inputs.account }}"
-            exit $?
-          fi
-          if [ "${{ inputs.mode }}" = "insta-post" ]; then
-            python -m econblog -v insta-post --account "${{ inputs.account }}"
-            exit $?
-          fi
-          if [ "${{ inputs.mode }}" = "insta-reel" ]; then
-            python -m econblog -v insta-reel --account "${{ inputs.account }}" --post
-            exit $?
-          fi
-          if [ "${{ inputs.mode }}" = "naver-mail" ]; then
-            python -m econblog -v naver-mail
-            exit $?
-          fi
-          if [ "${{ inputs.mode }}" = "insta-intro" ]; then
-            python -m econblog -v insta-intro --account "${{ inputs.account }}" --examples examples --deliver local,email
-            exit $?
-          fi
           args=""
           if [ "${{ inputs.mode }}" = "prepare" ]; then
-            python -m econblog run --prepare --no-publish ${{ inputs.date && format('--date {0}', inputs.date) || '' }}
+            python -m econblog run --prepare ${{ inputs.date && format('--date {0}', inputs.date) || '' }}
             exit $?
           fi
           if [ "${{ inputs.mode }}" = "guide-prepare" ]; then
@@ -182,8 +137,7 @@ jobs:
           fi
           if [ -n "${{ inputs.date }}" ]; then args="$args --date ${{ inputs.date }}"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then args="$args --dry-run --deliver local,email"; fi
-          if [ "${{ inputs.publish }}" = "false" ]; then pub="--no-publish"; else pub=""; fi
-          if [ "${{ inputs.test }}" = "true" ]; then pub="--test"; fi
+          if [ "${{ inputs.test }}" = "true" ]; then pub="--test"; else pub=""; fi
           if [ "${{ github.event.schedule }}" = "7 23 * * 2,5" ]; then
             python -m econblog guide --scheduled $args
           elif [ "${{ inputs.mode }}" = "guide" ]; then
@@ -192,8 +146,6 @@ jobs:
             else
               python -m econblog guide --scheduled $args
             fi
-          elif [ "${{ inputs.mode }}" = "cards" ]; then
-            python -m econblog run --cards-only $pub $args
           else
             python -m econblog run $pub $args
           fi

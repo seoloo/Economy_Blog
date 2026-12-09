@@ -2,8 +2,8 @@
 
     python assets/brand/make_brand.py
 
-- blog_icon.png : 티스토리 블로그 아이콘 (512x512, 크림 바탕에 남색 '모아' + 빨간 점)
-- favicon.ico   : 티스토리 파비콘 (16·32·48·64px, 작은 크기에서도 읽히도록 '모' 한 글자 + 빨간 점)
+- blog_icon.png : 블로그 프로필 아이콘 (512x512, 크림 바탕에 남색 '모아' + 빨간 점)
+- favicon.ico   : 파비콘 (16·32·48·64px, 작은 크기에서도 읽히도록 '모' 한 글자 + 빨간 점)
 
 글꼴은 OFL(무료 공개) 라이선스인 Noto Sans KR 가변 글꼴의 가장 굵은 두께(900)를 쓴다.
 Windows 에 없으면 NOTO_SANS_KR 환경변수로 글꼴 파일 경로를 지정한다.

@@ -5,7 +5,8 @@
 ## 프로젝트 개요
 
 국내·해외 경제 뉴스와 블로그를 참고해 **매일 시황/이슈 정리 글 초안과 차트**를 자동으로 만드는 파이프라인입니다.
-발행처는 티스토리이며, 티스토리 Open API가 종료되어 **최종 게시는 사람이 검토 후 직접** 합니다.
+발행처는 **네이버 블로그 한 곳**이며(2026-12-09 소유자 결정: 티스토리·인스타그램은 중단하고 코드도 지웠다), **최종 게시는 사람이 검토 후 직접** 합니다.
+초안은 메일 한 통으로 온다. 메일 본문(또는 첨부 `naver.html`)을 그대로 복사해 스마트에디터에 붙여넣는다.
 
 **글은 API 를 부르지 않고 에이전트가 대화에서 직접 쓴다** (2026-11-24 소유자 결정, `write.provider: hand`).
 워크플로 `mode=prepare`(시황)·`guide-prepare`(경제 공부)로 차트와 재료(`context.json`)만 만들고,
@@ -56,7 +57,7 @@ config/
   series.yaml          # 시장 데이터 시리즈 정의 (provider + id)
   guides.yaml          # 경제 공부 글 주제 목록 (순서대로 자동 작성)
 prompts/               # LLM 프롬프트 (코드에 프롬프트 하드코딩 금지)
-templates/             # 티스토리용 HTML Jinja 템플릿 (cards/ 는 인스타 카드)
+templates/             # 네이버 블로그용 HTML Jinja 템플릿
 src/econblog/
   models.py            # 단계 간 주고받는 데이터 클래스 (계약)
   config.py            # YAML + 환경변수 로딩
@@ -68,7 +69,7 @@ src/econblog/
   charts/              # 차트 생성     (base.ChartBuilder 구현)
   write/               # 초안 작성기   (base.Writer 구현)
   guard/               # 저작권(원문 복사) 검사
-  render/              # Draft → HTML, 인스타 카드(cards.py, 배경 사진 photos.py)
+  render/              # Draft → 네이버 블로그 HTML (naver.html)
   deliver/             # 결과 전달     (base.Deliverer 구현)
 tests/
 .github/workflows/daily.yml
@@ -78,11 +79,10 @@ tests/
 - **새 뉴스 소스**는 `config/sources.yaml`에 한 줄만 추가한다. RSS가 없는 사이트만 `collect/`에 새 Collector를 만든다.
 - **새 데이터 시리즈**는 `config/series.yaml`에 추가한다. 새 데이터 출처가 필요할 때만 `market/`에 Provider를 만든다.
 - **새 경제 공부 주제**는 `config/guides.yaml` 맨 아래에 추가한다. 기존 항목 순서를 바꾸면 자동 실행 순서가 바뀐다.
-- **티스토리 HTML**은 `templates/_tistory.html.j2`의 공통 부품만 쓴다. 티스토리 편집기가 지우는 스타일(margin·padding·border·font-size 등)과 `thead/th`는 쓰지 않는다.
+- **글 HTML**은 `templates/_blog.html.j2`의 공통 부품만 쓴다. 스마트에디터에 붙여넣으면 여백(margin)이 사라지므로 문단 간격은 빈 문단(`gap`)으로 만들고, 표는 `thead/th` 없이 tbody 첫 줄을 머리줄로 쓴다.
 - **대표 이미지(썸네일)**는 카테고리별 고정 그림(`assets/brand/thumb_*.jpg`)을 쓴다. 새 카테고리나 그림 교체는 `assets/brand/make_thumbnails.py`로 만들고, 글 종류와의 연결은 `settings.yaml`의 `thumbnails`에 둔다.
 - **새 차트**는 `charts/`에 ChartBuilder를 만들고 `charts/__init__.py`의 레지스트리에 등록한 뒤 `settings.yaml`에서 켠다.
-- **새 발송 방식**(예: 슬랙)은 `deliver/`에 Deliverer를 추가한다. 인스타 카드 전달(메일·게시)은 `deliver/cards.py`, 릴스 영상은 `render/reels.py`.
-- **인스타 카드**: 계정·카드 순서는 `settings.yaml`의 `instagram`, 글은 `prompts/cards*.j2` + `write/cards.py`, 숫자 표시는 `market/moves.py`, 디자인은 `templates/cards/card.html.j2`. 카드 숫자는 데이터로만 만들고 LLM 이 쓰지 않는다. 프로필 고정용 계정 소개 게시물 글은 `config/intro.yaml`(사람이 쓴 글, LLM 미사용).
+- **새 발송 방식**(예: 슬랙)은 `deliver/`에 Deliverer를 추가한다.
 - 단계 간 데이터는 반드시 `models.py`의 데이터 클래스로 주고받는다. dict를 그대로 넘기지 않는다.
 - 외부 API 키가 없으면 각 단계는 **오프라인 대체 구현으로 동작**해야 한다. 예: Laya가 없으면 키워드 분류기, 메일 설정이 없으면 로컬 파일 저장. 그래야 테스트와 dry run이 가능하다.
 
@@ -90,7 +90,7 @@ tests/
 
 글은 매일 워크플로가 `prompts/`를 읽고 새로 쓴다. 에이전트와의 대화에서만 정한 말투는 글에 반영되지 않고, 대화가 길어져 요약되면 사라진다. 그래서 말투는 아래 세 곳에만 둔다.
 
-- `prompts/_human.md`: 말투 규칙 (블로그·경제 공부·한국어 카드 공통)
+- `prompts/_human.md`: 말투 규칙 (시황·경제 공부 공통)
 - `prompts/_voice.md`: 블로그 말투 견본 (좋다고 한 문단, 지적받은 문장과 고친 방향)
 - `config/settings.yaml`의 `guard.ai_phrases`: 쓰지 않는 표현과 허용 횟수
 
@@ -101,7 +101,6 @@ tests/
 
 알아 둘 것:
 - 검사에 걸린 문장은 `write/polish.py`가 그 문장만 한 번 고쳐 쓴다. 고치지 못한 것은 메일에 경고로 남는다.
-- `guard.ai_phrases`는 한국어 인스타 카드에도 적용되고, 걸리면 그날 카드 자동 게시가 보류된다. 카드에 써도 되는 표현은 넣지 않는다.
 - 말투가 괜찮다고 말하기 전에 실제 초안을 지금까지의 지적과 대조한다.
 
 ## 저작권 규칙 (반드시 지킬 것)
@@ -109,11 +108,9 @@ tests/
 - 기사 **원문 전체를 저장하거나 커밋하지 않는다.** RSS의 제목, 요약, 링크만 메모리에서 쓴다.
 - `output/`, `data/cache/`는 `.gitignore` 대상이다. 수집물과 초안은 레포에 올리지 않는다.
 - 이미지나 차트를 외부에서 가져오지 않는다. **차트는 공개 데이터로 직접 그린다.** 출처는 차트 하단에 표기한다.
-  - 예외: **인스타 카드 배경 사진**에 한해 상업적 사용·수정이 허용된 무료 사진(Pixabay·Pexels 라이선스)을 쓸 수 있다. 사진 출처는 캡션에 적는다. 뉴스 보도사진, 남의 게시물 이미지, 로고는 쓰지 않는다. 블로그 글에는 여전히 외부 이미지를 넣지 않는다.
-  - 예외: **인스타 릴스 배경 음악**에 한해 Pixabay 무료 음원(상업적 사용 가능) 중 Content ID 에 등록되지 않은 곡만 쓴다. 곡 목록은 `settings.yaml`의 `instagram.reels.music`. 음원 파일은 레포·artifact 에 남기지 않고 실행할 때 내려받아 영상에만 넣는다.
 - LLM 프롬프트는 "출처 문장을 그대로 옮기지 말고 사실을 종합해 직접 분석하라"는 원칙을 유지한다.
 - `guard/copyright.py` 검사를 통과하지 못한 초안은 경고를 붙여서 발송한다.
-- 모든 글 하단에 참고 출처 링크와 "투자 권유 아님" 면책 문구를 넣는다. 인스타 카드는 소유자 결정으로 면책 문구를 넣지 않는다 (`settings.yaml`의 `instagram.disclaimer`, 출처 표기는 유지).
+- 모든 글 하단에 참고 출처 링크와 "투자 권유 아님" 면책 문구를 넣는다.
 
 ## 비밀값
 

@@ -63,7 +63,6 @@ class SeriesSpec(BaseModel):
 
     key: str
     label: str
-    label_en: str = ""  # 영어 계정(인스타 카드)에서 쓰는 이름
     provider: str
     id: str
     unit: str = ""
@@ -194,7 +193,7 @@ class PostContent(BaseModel):
     issues: list[Issue] = Field(description="오늘의 주요 이슈 3~5개.")
     watch_points: list[str] = Field(description="앞으로 확인할 일정·지표 체크포인트.")
     closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 2~3문장. 요약을 되풀이하지 않고, 제목의 질문에 답한 뒤 다음 장에서 먼저 볼 것 하나로 끝낸다.")
-    tags: list[str] = Field(description="티스토리·네이버 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
+    tags: list[str] = Field(description="네이버 블로그 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
     keywords: list[str] = Field(default_factory=list,
                                 description="글 맨 끝 키워드 줄에 넣을 검색어 5~8개. 사람들이 검색창에 칠 법한 말 (띄어쓰기 가능).")
 
@@ -203,7 +202,6 @@ class Draft(BaseModel):
     kind: Literal["daily"] = "daily"
     date: date
     content: PostContent
-    naver: PostContent | None = None   # 네이버판 (같은 사실, 다른 문장). 없으면 content 를 그대로 쓴다
     charts: list[Chart] = Field(default_factory=list)
     quotes: dict[str, Quote] = Field(default_factory=dict)
     references: list[Article] = Field(default_factory=list)
@@ -255,7 +253,7 @@ class GuidePost(BaseModel):
     now_comment: str = Field(description="'지금 수치' 데이터를 근거로 현재 상황을 해석하는 2~3문장.")
     myths: list[GuideMyth] = Field(description="흔히 하는 오해 3~4개.")
     closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 2~3문장. 요약을 되풀이하지 않고, 하나만 기억할 것과 필자가 먼저 확인하는 한 가지로 끝낸다.")
-    tags: list[str] = Field(description="티스토리·네이버 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
+    tags: list[str] = Field(description="네이버 블로그 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
     keywords: list[str] = Field(description="글 맨 끝 키워드 줄에 넣을 검색어 5~8개 (띄어쓰기 가능).")
 
 
@@ -275,95 +273,15 @@ class GuideDraft(BaseModel):
     date: date
     topic: GuideTopic
     content: GuidePost
-    naver: GuidePost | None = None     # 네이버판 (같은 사실, 다른 문장)
     charts: list[Chart] = Field(default_factory=list)
     now_rows: list[NowRow] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 
 
-class RecentPost(BaseModel):
-    """글 끝 '최근에 올라온 글'에 넣을 우리 블로그 글 (블로그 RSS 에서)."""
-
-    title: str
-    url: str
-    summary: str = ""
-
-
 class RenderedPost(BaseModel):
     draft: Draft | GuideDraft
-    html: str                 # 티스토리 HTML 모드 붙여넣기용
-    preview_html: str         # 메일·로컬 확인용
+    html: str                 # 네이버 블로그 붙여넣기용 naver.html (브라우저로 열어 전체 복사). 메일 본문도 이것
     output_dir: Path
-    naver_html: str = ""      # 네이버 블로그 붙여넣기용 (브라우저로 열어 전체 복사)
-
-
-# ---------------------------------------------------------------- 인스타 카드뉴스 (LLM 출력 스키마)
-
-
-class CardStory(BaseModel):
-    headline: list[str] = Field(description="카드 제목 두 줄. 한국어는 줄마다 12자 안팎, 영어는 20자 안팎.")
-    paragraphs: list[str] = Field(
-        description="본문 두 문단. 한국어는 문단마다 70~100자, 영어는 25~35단어. 넘치면 카드에서 글자가 작아진다. "
-                    "가장 중요한 수치나 구절 1~2곳만 **굵게**.")
-    why: str = Field(description="'왜 중요할까' 상자에 들어갈 한 문장. 한국어 50자 안팎, 영어 20단어 안팎.")
-    photo_query: str = Field(
-        description="배경 사진 검색어. 영어 2~3단어로 사물·장소를 쓴다 (예: circuit board, server room, oil refinery, "
-                    "stock market screen, new york skyline). wafer·chips 처럼 음식으로도 읽히는 단어와 사람이 나올 검색어는 피한다.")
-
-
-class CardEvent(BaseModel):
-    when: str = Field(description="날짜. 예: 11/12(수), Wed 11/12. 기사에 날짜가 없으면 '이번 주' 또는 'This week'.")
-    title: str = Field(description="일정 이름. 짧게.")
-    detail: str = Field(description="왜 볼 만한지 한 줄.")
-    tag: str = Field(description="분류 한 단어. 예: 지표, 실적, 금리 / Data, Earnings, Fed")
-
-
-class CardCheck(BaseModel):
-    key: str = Field(description="시장 데이터 표 맨 앞 [대괄호] 안의 key. 예: usdkrw, kospi, st_hynix")
-    title: str = Field(description="항목 이름과 기준. 형식: [이름] [기준 숫자]. 한국어 14자, 영어 24자 안팎.")
-    detail: str = Field(description="그 기준에서 볼 점 한 줄. 한국어 '~하는지'로 끝나는 20자 안팎, 영어 'whether …' 8단어 안팎.")
-
-
-class CardCopy(BaseModel):
-    """인스타 카드뉴스 한 묶음의 글. 숫자 카드(숫자판·업종·대형주)는 데이터로 그리고 여기에는 글만 담는다."""
-
-    cover_lines: list[str] = Field(
-        description="표지 제목 두 줄. 오늘 시장을 가장 잘 보여 주는 숫자를 넣는다. 줄마다 한국어 10자 안팎, 영어 18자 안팎.")
-    cover_photo_query: str = Field(description="표지 배경 사진 검색어. 영어 2~3단어.")
-    board_note: str = Field(description="숫자판 장 제목 아래 한 줄 요약. 한국어 30자 안팎, 영어 12단어 안팎.")
-    stories: list[CardStory] = Field(description="이슈 카드 두 장. 오늘 시장을 움직인 재료 순서대로.")
-    sector_title: str = Field(description="미국 업종 히트맵 장 제목. 한국어 12자, 영어 25자 안팎.")
-    movers_title: str = Field(description="미국 대형주 등락 장 제목. 한국어 12자, 영어 25자 안팎.")
-    asia_note: str = Field(description="아시아·한국 체크 장 아래 상자에 들어갈 한두 문장. 그 장이 없는 계정은 빈 문자열.")
-    korea_story: CardStory | None = Field(
-        default=None,
-        description="한국 증시 이슈 카드(korea) 한 장. 이슈 카드와 같은 형식으로 그날 국장만 다룬다. 그 장이 없는 계정은 null.")
-    events: list[CardEvent] = Field(description="앞으로 볼 일정 0~5개. 기사나 블로그 글에 나온 일정만. 없으면 빈 목록.")
-    checklist: list[CardCheck] = Field(
-        description="마지막 장 체크리스트 3개. 다음 거래일에 확인할 지수·환율·종목과 기준. 시장 데이터 표에 있는 항목만.")
-    caption: str = Field(
-        description="게시물 캡션 본문(해시태그 제외). 첫 줄 제목, 번호 붙인 요약 3개, 다음에 볼 것. 한국어 600~900자, 영어 120~180단어.")
-    hashtags: list[str] = Field(description="해시태그 8~12개. # 없이 띄어쓰기 없는 단어로.")
-
-
-class CardSet(BaseModel):
-    """한 계정의 하루치 카드뉴스. 게시·메일 단계로 넘긴다."""
-
-    account: str                     # settings.instagram.accounts 의 key
-    brand: str
-    lang: str
-    date: date
-    text: CardCopy
-    images: list[Path] = Field(default_factory=list)   # 카드 JPEG (게시 순서)
-    caption: str = ""                # 캡션 + 해시태그 + 출처 (게시용 완성본)
-    urls: list[str] = Field(default_factory=list)       # 공개 주소에 올린 카드 주소
-    media_id: str | None = None      # 인스타에 게시했으면 그 게시물 ID
-    warnings: list[str] = Field(default_factory=list)
-    output_dir: Path
-    reel: Path | None = None         # 같은 카드로 만든 릴스 영상 (MP4)
-    reel_music: str = ""             # 릴스에 쓴 곡 (제목 – 만든 사람)
-    reel_url: str | None = None
-    reel_media_id: str | None = None
 
 
 class SentenceFix(BaseModel):
@@ -377,24 +295,3 @@ class StyleFixes(BaseModel):
     """말투 고쳐 쓰기 단계의 출력 (write/polish.py)."""
 
     fixes: list[SentenceFix]
-
-
-class IntroSlide(BaseModel):
-    """계정 소개 게시물 한 장 (config/intro.yaml). kind: cover, text, shots, end."""
-
-    kind: Literal["cover", "text", "shots", "end"]
-    kicker: str = ""
-    title: str = ""
-    lines: list[str] = Field(default_factory=list)    # 표지 제목 두 줄
-    paras: list[str] = Field(default_factory=list)    # 본문 문단 (**굵게** 가능)
-    shots: list[int] = Field(default_factory=list)    # 예시로 보여 줄 카드 번호 (1부터)
-    box_label: str = ""                               # text 장 아래 짙은 상자 (예: 올라오는 날)
-    box: str = ""
-
-
-class IntroPost(BaseModel):
-    """프로필 맨 위에 고정해 두는 계정 소개 게시물. 사람이 쓴 글을 그대로 쓰고 LLM 을 거치지 않는다."""
-
-    caption: str                     # {example_date} 자리에 예시 카드 날짜가 들어간다
-    hashtags: list[str] = Field(default_factory=list)
-    slides: list[IntroSlide]

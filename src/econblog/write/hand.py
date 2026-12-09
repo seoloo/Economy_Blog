@@ -5,11 +5,10 @@
 
 흐름:
 1. `run --prepare` (또는 `guide --prepare`): 수집·분류·시장 데이터·차트까지만 하고 context.json 을 남긴다.
-2. `hand-prompts --context .../context.json [--answers answers.json]`: 그 재료로 각 단계의 프롬프트와
-   출력 형식(JSON 스키마)을 파일로 뽑는다. 답이 있는 단계 다음 단계(네이버판·카드)도 이어서 뽑는다.
-3. `run --context .../context.json` + HAND_ANSWERS(JSON): 같은 재료로 답을 넣어 끝까지 돌린다.
+2. `hand-prompts --context .../context.json`: 그 재료로 글 프롬프트와 출력 형식(JSON 스키마)을 파일로 뽑는다.
+3. `run --context .../context.json` (경제 공부는 `guide --context`) + HAND_ANSWERS(JSON): 같은 재료로 답을 넣어 끝까지 돌린다.
 
-답 JSON 은 단계 이름을 키로 둔다: post, naver, cards-<계정 key>, guide.
+답 JSON 은 단계 이름을 키로 둔다: post(시황) 또는 guide(경제 공부).
 """
 
 from __future__ import annotations
@@ -22,11 +21,9 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from econblog.config import Settings, env
-from econblog.models import CardCopy, GuidePost, PostContent
-from econblog.write.base import CardContext, GuideContext, WriteContext, Writer
+from econblog.models import GuidePost, PostContent
+from econblog.write.base import GuideContext, WriteContext, Writer
 from econblog.write.prompting import (
-    cards_system_prompt,
-    cards_user_prompt,
     guide_system_prompt,
     guide_user_prompt,
     system_prompt,
@@ -81,15 +78,6 @@ class HandWriter(Writer):
         return answer(self.settings, "post", system_prompt(self.settings), user_prompt(self.settings, ctx), PostContent)
 
 
-class HandCardWriter:
-    def __init__(self, settings: Settings):
-        self.settings = settings
-
-    def write(self, ctx: CardContext) -> CardCopy:
-        return answer(self.settings, f"cards-{ctx.account.key}", cards_system_prompt(self.settings, ctx),
-                      cards_user_prompt(self.settings, ctx), CardCopy)
-
-
 class HandGuideWriter:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -105,27 +93,13 @@ def load_context(path: Path) -> WriteContext | GuideContext:
 
 
 def export_prompts(settings: Settings, ctx: WriteContext | GuideContext, answers: dict) -> list[Path]:
-    """답이 채워진 단계까지 따라가며, 아직 답이 없는 단계의 프롬프트를 파일로 남긴다."""
-    from econblog.write.naver import naver_prompt
-
-    saved: list[Path] = []
-
-    def step(key, system, user, fmt):
-        try:
-            return answer(settings, key, system, user, fmt, answers)
-        except MissingAnswer:
-            saved.append(prompt_dir(settings) / f"{key}.md")
-            return None
-
+    """아직 답이 없는 단계의 프롬프트를 파일로 남긴다."""
     if isinstance(ctx, GuideContext):
-        post = step("guide", guide_system_prompt(settings), guide_user_prompt(settings, ctx), GuidePost)
+        key, system, user, fmt = "guide", guide_system_prompt(settings), guide_user_prompt(settings, ctx), GuidePost
     else:
-        post = step("post", system_prompt(settings), user_prompt(settings, ctx), PostContent)
-    if post is None:
-        return saved
-    step("naver", *naver_prompt(settings, post), type(post))
-    if isinstance(ctx, WriteContext) and settings.instagram.enabled:
-        for account in settings.instagram.active_accounts:
-            cctx = CardContext(date=ctx.date, account=account, articles=ctx.articles, snapshot=ctx.snapshot, post=post)
-            step(f"cards-{account.key}", cards_system_prompt(settings, cctx), cards_user_prompt(settings, cctx), CardCopy)
-    return saved
+        key, system, user, fmt = "post", system_prompt(settings), user_prompt(settings, ctx), PostContent
+    try:
+        answer(settings, key, system, user, fmt, answers)
+    except MissingAnswer:
+        return [prompt_dir(settings) / f"{key}.md"]
+    return []
