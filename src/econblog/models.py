@@ -248,7 +248,7 @@ class GuideDiagram(BaseModel):
 
 class GuideSection(BaseModel):
     heading: str = Field(description="소제목. 독자가 검색창에 칠 법한 질문형 (예: \"~란?\", \"~하면 어떻게 될까?\").")
-    paragraphs: list[str] = Field(description="문단 2~4개. 문단마다 1~3문장.")
+    paragraphs: list[str] = Field(description="문단 3~5개. 문단마다 2~3문장.")
     table: GuideTable | None = Field(default=None, description="이 소제목 내용을 정리하는 간단한 표. 표가 어울리지 않으면 null.")
     charts: list[str] = Field(default_factory=list, description="이 소제목 끝(표 아래)에 넣을 자동 차트 키. 프롬프트의 「본문에 자동으로 들어가는 요소」에 있는 키만 쓴다. 없으면 [].")
     diagram: GuideDiagram | None = Field(default=None, description="이 소제목에서 말로 설명한 원인 → 결과 흐름 그림. 글 전체에서 1개, 어울리지 않으면 null.")
@@ -256,7 +256,7 @@ class GuideSection(BaseModel):
 
 class GuideMyth(BaseModel):
     myth: str = Field(description="사람들이 흔히 하는 오해 한 문장 (예: \"환율이 오르면 무조건 주가가 빠진다\").")
-    fact: str = Field(description="실제로는 어떤지 1~2문장.")
+    fact: str = Field(description="실제로는 어떤지 2~3문장.")
 
 
 class GuidePost(BaseModel):
@@ -268,8 +268,8 @@ class GuidePost(BaseModel):
     title: str = Field(description="'키워드 정리｜질문형 부제' 형식 (40자 안팎).")
     lead: list[str] = Field(description="도입 문단 2개. 독자가 왜 이 글을 찾았을지 짚고, 글에서 무엇을 다루는지와 "
                                         "마지막에 흔히 하는 오해까지 정리한다는 것을 말한다.")
-    sections: list[GuideSection] = Field(description="본문 소제목 4~6개. 첫 소제목은 뜻을 설명하는 \"~란?\".")
-    now_comment: str = Field(description="'지금 수치' 데이터를 근거로 현재 상황을 해석하는 2~3문장.")
+    sections: list[GuideSection] = Field(description="본문 소제목 5~6개. 첫 소제목은 뜻을 설명하는 \"~란?\".")
+    now_comment: str = Field(description="'지금 수치' 데이터를 근거로 현재 상황을 해석하는 3~4문장.")
     myths: list[GuideMyth] = Field(description="흔히 하는 오해 3~4개.")
     closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 5~7문장. 본문 핵심 한두 문장 → 지금 수치의 특징 → 독자 돈에 닿는 예시 → 필자가 마음에 걸리는 점 → '읽어 주셔서 감사합니다.' 순서. 다음 글 예고·교훈·방법 안내는 쓰지 않는다.")
     tags: list[str] = Field(description="네이버 블로그 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
@@ -285,6 +285,8 @@ class NowRow(BaseModel):
     value: str
     year_ago: str
     range: str
+    low_on: str = ""    # 최근 5년 최저·최고였던 날 (글쓴이 프롬프트에만 쓴다)
+    high_on: str = ""
 
 
 class GuideDraft(BaseModel):

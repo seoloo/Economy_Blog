@@ -75,6 +75,8 @@ def guide_rows(ctx) -> list[NowRow]:
         before = [(d, v) for d, v in zip(s.dates, s.values) if d <= target]
         past = before[-1][1] if before and (target - before[-1][0]).days <= 10 else None  # 1년 전 데이터가 없으면 비움
         window = s.last_days(1825)
+        low = min(range(len(window.values)), key=window.values.__getitem__)
+        high = max(range(len(window.values)), key=window.values.__getitem__)
         rows.append(NowRow(
             key=key,
             label=s.spec.label,
@@ -82,6 +84,8 @@ def guide_rows(ctx) -> list[NowRow]:
             value=_fmt(s.last, unit),
             year_ago=_fmt(past, unit) if past is not None else "-",
             range=f"{_fmt(min(window.values), unit)} ~ {_fmt(max(window.values), unit)}",
+            low_on=window.dates[low].isoformat(),
+            high_on=window.dates[high].isoformat(),
         ))
     return rows
 
