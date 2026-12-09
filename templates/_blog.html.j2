@@ -51,7 +51,7 @@
   <p data-ke-size="size14" style="background-color:#fff4d6;">[사진] {{ chart.path.name }} — 이 줄을 지우고 첨부한 이미지를 올리세요.</p>
 {%- endif %}
 {%- if caption %}
-  <figcaption{{ sty("font-size:13px;color:" ~ MUTED ~ ";margin-top:6px;") }}>{{ chart.title }} · {{ chart.source_note }}</figcaption>
+  <figcaption{{ sty("font-size:13px;color:" ~ MUTED ~ ";margin-top:6px;") }}>{{ chart.title }}{% if chart.source_note %} · {{ chart.source_note }}{% endif %}</figcaption>
 {%- endif %}
 </figure>
 {%- endmacro -%}

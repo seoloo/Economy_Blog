@@ -73,6 +73,7 @@ def test_guide_places_charts_and_diagram_under_sections(settings, monkeypatch):
     pos = [html.index(t) for t in order]
     assert pos == sorted(pos), order
     assert html.count("[사진] dollar_index_weights.png") == 1
-    assert "개념도 · 일반적인 경향" in html
+    # 개념도 아래 설명은 제목만 (보고서식 단서·출처 줄 없음)
+    assert "달러 강세가 퍼지는 길</figcaption>" in html and "나타냄" not in html
     # '지금 수치' 표 출처는 차트가 아니라 시리즈에서 (ICE 가 섞이지 않게)
     assert "· 자료: Yahoo Finance</p>" in html

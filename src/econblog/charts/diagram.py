@@ -1,6 +1,7 @@
 """경제 공부 글의 개념도. 글쓴이가 쓴 원인 → 결과 상자(GuideSection.diagram)를 그림으로 그린다.
 
-시장 데이터가 아니라 글의 설명을 그린 그림이므로 숫자를 넣지 않고, 출처 자리에 '개념도'라고 적는다.
+시장 데이터가 아니라 글의 설명을 그린 그림이므로 숫자를 넣지 않고 출처 줄도 비운다.
+그림 아래 설명은 제목만 나간다. "~을 단순하게 나타냄" 같은 단서는 AI 글처럼 읽혀서 붙이지 않는다 (2026-12-09 지적).
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from econblog.models import Chart, DiagramBox, GuideDiagram, GuidePost
 
 log = logging.getLogger(__name__)
 
-SOURCE_NOTE = "개념도 · 일반적인 경향을 단순하게 나타냄"
+SOURCE_NOTE = ""
 TINT = "#e3eefb"       # 강조 상자 바탕
 BORDER = "#c4c2ba"     # 보통 상자 테두리
 AXES = (0.02, 0.98, 0.80, 0.08)  # left, right, top, bottom

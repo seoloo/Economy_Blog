@@ -241,7 +241,7 @@ class GuideDiagram(BaseModel):
     """글에서 말로 설명한 원인 → 결과 흐름을 상자와 화살표 그림으로 그린다 (그림은 코드가 그린다)."""
 
     title: str = Field(description="그림 제목 20자 안팎 (예: \"달러 강세가 퍼지는 길\").")
-    subtitle: str = Field(default="", description="그림 아래 줄. 늘 그렇지는 않다는 단서를 짧게 (예: \"흔히 생기는 일 (늘 이렇게 되는 것은 아님)\").")
+    subtitle: str = Field(default="", description="제목 아래 줄. 제목으로 충분하면 빈 문자열. 괄호 단서(\"늘 그런 것은 아님\")나 \"~을 나타냄\" 같은 명사형 끝맺음은 쓰지 않는다.")
     chain: list[DiagramBox] = Field(description="왼쪽에서 오른쪽으로 이어지는 원인 → 결과 상자 2~4개. 마지막 상자가 강조된다.")
     branches: list[DiagramBox] = Field(default_factory=list, description="chain 마지막 상자에서 갈라지는 결과 0~3개.")
 
