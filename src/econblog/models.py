@@ -202,8 +202,8 @@ class PostContent(BaseModel):
     sections: list[PostSection] = Field(description="본문 소제목 5~6개. 미국 시장 → 금리·달러 → 국내 시장 → 이슈 → 오늘 국내 증시에서 볼 것.")
     now_comment: str = Field(description="'지금 수치로 보면?' 표 아래 2~3문장. 눈에 띄는 숫자 두세 개가 어떻게 이어지는지.")
     watch_points: list[WatchPoint] = Field(description="앞으로 확인할 일정·지표 3~4개.")
-    closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 4~6문장. 제목의 질문에 답하는 핵심 → 어제 숫자의 특징 → 독자 돈에 닿는 "
-                                     "예시 → 오늘 장에서 먼저 볼 것 → '읽어 주셔서 감사합니다.' 순서. '마음에 걸립니다' 같은 걱정 문장은 쓰지 않는다.")
+    closing: str = Field(description="'마치며' 소제목 아래 맺음 문단 3~5문장. 제목의 질문에 답하는 핵심 → 어제 숫자의 특징 → 독자 돈에 닿는 "
+                                     "예시 → '읽어 주셔서 감사합니다.' 순서. '마음에 걸립니다' 같은 걱정 문장, '가장 먼저 보려고 합니다' 같은 문장은 쓰지 않는다.")
     tags: list[str] = Field(description="네이버 블로그 태그 5~10개. 띄어쓰기 없는 짧은 단어.")
     keywords: list[str] = Field(default_factory=list,
                                 description="글 맨 끝 키워드 줄에 넣을 검색어 5~8개. 사람들이 검색창에 칠 법한 말 (띄어쓰기 가능).")
