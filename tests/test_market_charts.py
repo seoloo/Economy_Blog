@@ -18,6 +18,16 @@ def test_fred_skips_missing_values():
     assert round(s.change, 2) == 0.10
 
 
+def test_fred_fills_monthly_series_daily():
+    spec = SeriesSpec(key="us_unrate", label="미국 실업률", provider="fred", id="UNRATE", params={"fill": "daily"})
+    s = parse_observations(spec, {"observations": [
+        {"date": "2026-09-01", "value": "4.5"},
+        {"date": "2026-10-01", "value": "4.6"},
+    ]})
+    assert s.dates[0] == date(2026, 9, 1) and s.dates[-1] == date(2026, 10, 1)
+    assert len(s.dates) == 31 and s.values[29] == 4.5 and s.values[-1] == 4.6
+
+
 def test_ecos_parses_rows_and_errors():
     spec = SeriesSpec(key="kr3y", label="국고채 3년", provider="ecos", id="817Y002", params={"cycle": "D"})
     s = parse_rows(spec, {"StatisticSearch": {"row": [

@@ -115,8 +115,9 @@ guides:
     keyword: 미국 고용지표
     subtitle: 비농업 고용 발표에 시장이 숨죽이는 이유
     angle: 비농업 고용·실업률·임금상승률이 무엇인지, 발표 시기(보통 매달 첫 금요일, 정확한 날짜는 노동통계국 일정 확인), 고용이 좋으면 오히려 주가가 내리기도 하는 이유, 금리와의 연결
-    series: [us2y]
-    charts: []
+    series: [us_unrate, us2y]
+    charts:
+      - {key: unrate, type: line, title: 미국 실업률 (최근 5년), series: [us_unrate], days: 1825}
 
   - id: us_indices
     keyword: S&P 500 나스닥 다우 차이

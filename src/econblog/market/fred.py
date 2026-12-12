@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import requests
 
@@ -21,7 +21,26 @@ def parse_observations(spec: SeriesSpec, payload: dict) -> Series:
             continue
         dates.append(date.fromisoformat(row["date"]))
         values.append(float(row["value"]))
+    if spec.params.get("fill") == "daily":
+        dates, values = _fill_daily(dates, values)
     return Series(spec=spec, dates=dates, values=values)
+
+
+def _fill_daily(dates: list[date], values: list[float]) -> tuple[list[date], list[float]]:
+    """월간 지표(실업률 등)를 다음 발표 전날까지 같은 값으로 채운다.
+
+    차트는 일별 데이터를 전제로 '그날 이전 10일 안의 값'을 찾으므로, 월초 날짜 하나만 있으면
+    1년 전 값이나 매달 점을 못 찾는다. 마지막 값은 늘리지 않아 기준일은 그 달 그대로 남는다.
+    """
+    out_d: list[date] = []
+    out_v: list[float] = []
+    for i, (d, v) in enumerate(zip(dates, values)):
+        nxt = dates[i + 1] if i + 1 < len(dates) else d + timedelta(days=1)
+        while d < nxt:
+            out_d.append(d)
+            out_v.append(v)
+            d += timedelta(days=1)
+    return out_d, out_v
 
 
 class FredProvider(MarketDataProvider):

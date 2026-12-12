@@ -4,7 +4,7 @@
 #   - fred:  FRED API (FRED_API_KEY 필요). 미국 금리 등.
 #   - treasury: 미 재무부 일별 국채 금리 CSV (키 불필요). id 는 열 이름("10 Yr"). 실패하면 params.fred 로 FRED 에서 받는다.
 #   - ecos:  한국은행 ECOS API (ECOS_API_KEY 필요). params에 cycle/item 코드 지정.
-#  category: index_kr | index_global | fx | rates | commodity
+#  category: index_kr | index_global | fx | rates | commodity | macro(월간 경제 지표)
 
 series:
   # ---------- 지수
@@ -29,6 +29,9 @@ series:
   - {key: us2y, label: 미 국채 2년, provider: treasury, id: "2 Yr", unit: "%", category: rates, params: {fred: DGS2}}
   - {key: kr3y, label: 국고채 3년, provider: ecos, id: 817Y002, unit: "%", category: rates, params: {cycle: D, item: "010200000"}}
   - {key: kr_base_rate, label: 한국은행 기준금리, provider: ecos, id: 722Y001, unit: "%", category: rates, params: {cycle: D, item: "0101000"}}
+
+  # ---------- 경제 지표 (월간, 경제 공부 글용). fill: daily 는 다음 발표 전까지 같은 값으로 채워 차트가 일별 데이터처럼 쓰게 한다
+  - {key: us_unrate, label: 미국 실업률, provider: fred, id: UNRATE, unit: "%", category: macro, params: {fill: daily}}
 
   # ---------- 미국 반도체·소형주 지수
   - {key: sox, label: 필라델피아 반도체지수, provider: yahoo, id: "^SOX", unit: pt, category: index_global}
