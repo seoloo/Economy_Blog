@@ -91,10 +91,12 @@ class LineChart(ChartBuilder):
             ax.legend(loc="upper left", ncols=len(series))
 
         first = series[0]
+        monthly = first.spec.params.get("fill") == "daily"  # 월간 지표를 일별로 채운 시리즈 (실업률 등)
         sub = f"{first.spec.label} {first.last:,.2f}{first.spec.unit}"
         if first.change is not None:
-            sub += f" (전일 대비 {first.change:+,.2f})"
-        style.decorate(fig, spec.title, f"기준: {first.last_date:%Y-%m-%d} · {sub}",
+            sub += f" ({'전달' if monthly else '전일'} 대비 {first.change:+,.2f})"
+        as_of = f"{first.last_date.year}년 {first.last_date.month}월" if monthly else f"{first.last_date:%Y-%m-%d}"
+        style.decorate(fig, spec.title, f"기준: {as_of} · {sub}",
                        self.source_note(series), self.settings.blog_name)
         path = out_dir / f"{spec.key}.png"
         style.save(fig, path)
