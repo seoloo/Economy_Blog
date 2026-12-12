@@ -14,6 +14,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 from markupsafe import Markup, escape
 
 from econblog.charts.diagram import diagram_key
+from econblog.charts.study import josa
 from econblog.config import Settings
 from econblog.models import PROVIDER_NAMES, Article, Chart, Draft, GuideDraft, RenderedPost
 from econblog.render.quotes import build_table
@@ -107,9 +108,23 @@ def render_guide(settings: Settings, draft: GuideDraft, out_dir: Path) -> Render
         section_charts=section_charts,
         body_charts=now_charts,
         now_rows=draft.now_rows,
+        now_as_of=guide_as_of_note(draft.now_rows, specs),
         source_note="자료: " + ", ".join(sources) if sources else "자료: Yahoo Finance, FRED, 한국은행 ECOS",
     )
     return _render(template, draft, out_dir, common)
+
+
+def guide_as_of_note(rows, specs) -> str:
+    """'지금 수치' 표 아래 기준일. 월간 지표(실업률 등)는 날짜 대신 그 달로 따로 적는다."""
+    monthly = [r for r in rows if r.key in specs and specs[r.key].params.get("fill") == "daily"]
+    daily = [r for r in rows if r not in monthly]
+    month = lambda r: f"{r.as_of[:4]}년 {int(r.as_of[5:7])}월"
+    if not daily:
+        return "기준 " + ", ".join(f"{r.label} {month(r)}" for r in monthly)
+    note = "기준일 " + max(r.as_of for r in daily)
+    if monthly:
+        note += " (단, " + ", ".join(f"{r.label}{josa(r.label, '은', '는')} {month(r)}" for r in monthly) + ")"
+    return note
 
 
 def place_post_charts(draft: Draft) -> tuple[list[list[Chart]], list[Chart]]:

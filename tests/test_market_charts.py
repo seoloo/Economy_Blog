@@ -82,3 +82,16 @@ def test_treasury_falls_back_to_fred(monkeypatch, settings):
     spec = SeriesSpec(key="us10y", label="10년", provider="treasury", id="10 Yr", params={"fred": "DGS10"})
     s = treasury.TreasuryProvider(settings).fetch(spec, date(2026, 11, 1), date(2026, 11, 14))
     assert s.values == [5.10] and s.spec.provider == "fred" and s.spec.id == "10 Yr"
+
+
+def test_guide_as_of_note_marks_monthly_rows():
+    from econblog.models import NowRow
+    from econblog.render.html import guide_as_of_note
+    specs = {
+        "us_unrate": SeriesSpec(key="us_unrate", label="미국 실업률", provider="fred", id="UNRATE", params={"fill": "daily"}),
+        "us2y": SeriesSpec(key="us2y", label="미 국채 2년", provider="treasury", id="2 Yr"),
+    }
+    row = lambda k, d: NowRow(key=k, label=specs[k].label, as_of=d, value="", year_ago="", range="")
+    rows = [row("us_unrate", "2026-11-01"), row("us2y", "2026-12-11")]
+    assert guide_as_of_note(rows, specs) == "기준일 2026-12-11 (단, 미국 실업률은 2026년 11월)"
+    assert guide_as_of_note(rows[1:], specs) == "기준일 2026-12-11"
